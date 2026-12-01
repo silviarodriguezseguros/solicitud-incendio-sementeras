@@ -36,7 +36,10 @@
   body {
     margin: 0; background: var(--fondo); color: var(--texto);
     font-family: Barlow, system-ui, "Segoe UI", Roboto, sans-serif;
-    font-size: 15px; line-height: 1.45;
+    /* 16 y no 15: en teléfono la base de lectura no puede bajar de 16, que es
+       además el tamaño con el que iOS deja de hacer zoom al tocar un campo.
+       Todo lo demás se acomoda alrededor de esta base. */
+    font-size: 16px; line-height: 1.45;
     padding: 0 0 96px;
   }
   .hoja {
@@ -79,7 +82,7 @@
   }
   .info-seguro p { margin: 9px 0 0; font-size: 13px; color: var(--texto-2); }
   .pie-corredora {
-    margin: 16px 0 0; font-size: 12px; line-height: 1.5; color: var(--texto-2);
+    margin: 16px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--texto-2);
   }
 
   /* ---------- Secciones ---------- */
@@ -110,20 +113,22 @@
   @media (prefers-reduced-motion: reduce) {
     .pasos-barra i, .btn, input, select, textarea { transition: none; }
   }
-  .pasos-texto { margin: 6px 0 0; font-size: 12.5px; color: var(--texto-2); }
+  .pasos-texto { margin: 6px 0 0; font-size: 13.5px; color: var(--texto-2); }
   .pasos-texto b { color: var(--texto); font-weight: 600; }
   .seccion > h2 {
-    font-size: 14px; font-weight: 700; margin: 0 0 2px;
-    text-transform: uppercase; letter-spacing: .05em;
+    /* 18 px: antes medía 14 y el texto que la persona escribe mide 16, así que
+       el título de la sección pesaba menos que el dato de abajo. */
+    font-size: 18px; font-weight: 700; margin: 0 0 3px;
+    text-transform: uppercase; letter-spacing: .04em;
   }
-  .seccion > .nota { margin: 0 0 10px; font-size: 13px; color: var(--texto-2); }
+  .seccion > .nota { margin: 0 0 12px; font-size: 14.5px; color: var(--texto-2); }
   .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 10px; }
   .campos.tres { grid-template-columns: 1fr 1fr 1fr; }
   @media (max-width: 640px) { .campos, .campos.tres { grid-template-columns: 1fr; } }
   .celda { display: grid; gap: 4px; min-width: 0; }
   .celda.ancho { grid-column: 1 / -1; }
-  .celda > span { font-size: 12px; color: var(--etiqueta); font-weight: 500; }
-  .celda .pista { font-size: 12.5px; color: var(--texto-2); font-weight: 400; }
+  .celda > span { font-size: 13px; color: var(--etiqueta); font-weight: 500; }
+  .celda .pista { font-size: 13px; color: var(--texto-2); font-weight: 400; }
 
   input[type=text], input[type=email], input[type=tel], input[type=date],
   input[type=number], select, textarea {
@@ -171,7 +176,7 @@
 
   .pildoras { display: flex; flex-wrap: wrap; gap: 8px; }
   .pildoras button {
-    font: inherit; font-size: 15px; cursor: pointer; height: 46px; padding: 0 18px;
+    font: inherit; font-size: 16px; cursor: pointer; height: 46px; padding: 0 18px;
     border: 1px solid var(--borde); border-radius: 999px; background: #fff; color: var(--texto);
   }
   .pildoras button[aria-pressed="true"] {
