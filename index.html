@@ -75,6 +75,7 @@
   }
   .info-seguro summary {
     font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--texto);
+    padding: 6px 0;   /* medía 20 px de alto: por debajo del mínimo para el dedo */
   }
   .info-seguro p { margin: 9px 0 0; font-size: 13px; color: var(--texto-2); }
   .pie-corredora {
@@ -103,7 +104,12 @@
     display: block; height: 100%; width: 0; background: var(--tinta);
     transition: width .18s cubic-bezier(.22, 1, .36, 1);
   }
-  @media (prefers-reduced-motion: reduce) { .pasos-barra i { transition: none; } }
+  /* Con el movimiento reducido el cambio ocurre igual, sólo que de inmediato:
+     no se apaga el estado, se apaga el viaje. Cubre las tres transiciones del
+     formulario, no sólo la barra de avance. */
+  @media (prefers-reduced-motion: reduce) {
+    .pasos-barra i, .btn, input, select, textarea { transition: none; }
+  }
   .pasos-texto { margin: 6px 0 0; font-size: 12.5px; color: var(--texto-2); }
   .pasos-texto b { color: var(--texto); font-weight: 600; }
   .seccion > h2 {
@@ -131,6 +137,16 @@
   input:focus, select:focus, textarea:focus {
     outline: none; background: var(--campo-foco); border-color: var(--foco);
     box-shadow: 0 0 0 3px rgba(45,99,200,.16);
+  }
+  /* El anillo de arriba va al 16% de opacidad: contra el blanco queda en
+     1,2:1 y con sol en la pantalla no se ve. Quien navega con teclado tiene
+     que saber dónde está parado, así que va un contorno sólido, y para todo
+     lo que recibe foco, no sólo los campos. */
+  input:focus-visible, select:focus-visible, textarea:focus-visible,
+  button:focus-visible, summary:focus-visible, a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
   }
   input.malo, select.malo { border-color: var(--alerta); background: #fdf1f0; }
 
@@ -397,7 +413,10 @@
 
   /* ---------- Confirmación ---------- */
   .confirmo { display: flex; gap: 11px; align-items: flex-start; margin-top: 12px; }
-  .confirmo input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--ok); }
+  /* 26 px y no 22: el mínimo que pide la norma es 24, y esto se marca con el
+     pulgar en el campo. La etiqueta también es tocable, pero la casilla
+     misma tiene que poder apretarse sin apuntar. */
+  .confirmo input { width: 26px; height: 26px; flex: none; margin-top: 1px; accent-color: var(--ok); }
   .confirmo label { font-size: 14px; }
   /* .pista sólo tenía estilo dentro de .celda: en una casilla salía del mismo
      tamaño que la etiqueta y dejaba de leerse como ayuda. */
@@ -616,17 +635,17 @@
     <h2>Quién se asegura</h2>
     <div class="campos">
       <label class="celda ancho"><span>Nombre o razón social</span>
-        <input type="text" id="ase_nombre" maxlength="50" autocomplete="name"></label>
+        <input type="text" id="ase_nombre" maxlength="50" autocomplete="name" required></label>
       <label class="celda"><span>Apellido paterno <span class="pista">— vacío si es empresa</span></span>
         <input type="text" id="ase_apat" maxlength="50" autocomplete="family-name"></label>
       <label class="celda"><span>Apellido materno</span>
         <input type="text" id="ase_amat" maxlength="50"></label>
       <label class="celda"><span>RUT</span>
-        <input type="text" id="ase_rut" inputmode="text" placeholder="12.345.678-9"></label>
+        <input type="text" id="ase_rut" inputmode="text" placeholder="12.345.678-9" required></label>
       <label class="celda"><span>Teléfono</span>
         <input type="tel" id="ase_fono" inputmode="tel" placeholder="+56 9 ..."></label>
       <label class="celda ancho"><span>Correo electrónico <span class="pista">— acá le llega su copia</span></span>
-        <input type="email" id="ase_mail" inputmode="email" autocomplete="email"></label>
+        <input type="email" id="ase_mail" inputmode="email" autocomplete="email" required></label>
       <label class="celda ancho"><span>Dirección comercial</span>
         <input type="text" id="ase_dir" maxlength="100"></label>
       <label class="celda"><span>N° <span class="pista">— o s/n</span></span>
@@ -657,14 +676,14 @@
     <h2>El predio</h2>
     <div class="campos">
       <label class="celda ancho"><span>Nombre del predio o predios</span>
-        <input type="text" id="pre_nombre"></label>
+        <input type="text" id="pre_nombre" required></label>
       <label class="celda ancho sugerible"><span>Dirección del predio</span>
         <input type="text" id="pre_dir" maxlength="60" autocomplete="off">
         <ul class="sugerencias" id="sug-dir" hidden></ul></label>
       <label class="celda"><span>N° del predio <span class="pista">— o s/n</span></span>
         <input type="text" id="pre_num" maxlength="10" placeholder="s/n"></label>
       <label class="celda sugerible"><span>Comuna del predio</span>
-        <input type="text" id="pre_comuna" autocomplete="off" enterkeyhint="done">
+        <input type="text" id="pre_comuna" autocomplete="off" enterkeyhint="done" required>
         <ul class="sugerencias" id="sug-comuna" hidden></ul></label>
       <label class="celda"><span>Región <span class="pista">— se completa sola al elegir la comuna</span></span>
         <select id="pre_region">
@@ -690,7 +709,7 @@
     <p class="nota">HDI sólo ofrece tres plazos. El plazo cambia la tasa.</p>
     <div class="campos">
       <label class="celda"><span>Fecha de inicio</span>
-        <input type="date" id="vig_desde"></label>
+        <input type="date" id="vig_desde" required></label>
       <label class="celda"><span>Fecha de término <span class="pista">— se calcula sola</span></span>
         <input type="text" id="vig_hasta" readonly></label>
     </div>
