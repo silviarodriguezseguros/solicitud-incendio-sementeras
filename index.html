@@ -538,7 +538,7 @@
 </head>
 <body>
 
-<div class="simulacion"><b>Versión de prueba.</b> Nada de lo que escribas se envía ni se guarda todavía.</div>
+<div class="simulacion" id="cinta-prueba" hidden><b>Versión de prueba.</b> Nada de lo que escribas se envía ni se guarda todavía.</div>
 
 <div class="hoja">
   <div class="cab">
@@ -2101,6 +2101,15 @@
      de enviarse. Ver sementeras/PUBLICAR.md. */
   const SERVICIO_ENVIO = "https://script.google.com/macros/s/AKfycby1ks4681zB_RuBTV-PT6lIUjsYl08YArZoRCk2ARaO7WHMW94v2MWwYUBY0WqlSPUFIw/exec";
   const CLAVE_PAGINA = "sm2026-Kp7Qv3xRtY9hLzN4";
+
+  /* La cinta de "versión de prueba" sólo tiene sentido mientras el servicio no
+     esté conectado. Con la dirección puesta, decir que no se envía nada es
+     falso y además hace dudar al agricultor de si su solicitud llegó.
+     Nace escondida en el HTML y se muestra sólo si falta el servicio. */
+  if (!SERVICIO_ENVIO) {
+    const cinta = document.getElementById("cinta-prueba");
+    if (cinta) cinta.hidden = false;
+  }
 
   const aBase64 = (archivo) => new Promise((listo, falla) => {
     const l = new FileReader();
