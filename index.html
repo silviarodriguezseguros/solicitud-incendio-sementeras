@@ -51,6 +51,9 @@
     body { padding-top: 22px; }
     .hoja { padding: 32px 38px 40px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   }
+  /* En el teléfono la hoja ocupa todo el ancho: el gris del cuerpo sólo se ve
+     como una franja suelta bajo el pie, y parece que la página se cortó. */
+  @media (max-width: 859px) { body { background: var(--panel); } }
 
   /* ---------- Encabezado ----------
      Antes acá arriba iban el contacto de la corredora, la descripción del
@@ -85,7 +88,14 @@
      El formulario era una pared de 4.517 px: cinco pantallas y media de
      teléfono con todo a la vista. Las secciones ya venían numeradas, así que
      se muestran de a una y el número lo lleva esta barra. */
-  .pasos { margin-top: 16px; }
+  /* Se queda pegada arriba: en un formulario por pasos, saber en cuál vas no
+     puede depender de volver al principio de la página. */
+  .pasos {
+    position: sticky; top: 0; z-index: 20;
+    margin: 16px -18px 0; padding: 10px 18px 9px;
+    background: var(--panel); border-bottom: 1px solid var(--borde);
+  }
+  @media (min-width: 860px) { .pasos { margin: 16px -38px 0; padding: 10px 38px 9px; } }
   .pasos-barra {
     height: 4px; border-radius: 999px; background: var(--borde); overflow: hidden;
   }
@@ -94,7 +104,7 @@
     transition: width .18s cubic-bezier(.22, 1, .36, 1);
   }
   @media (prefers-reduced-motion: reduce) { .pasos-barra i { transition: none; } }
-  .pasos-texto { margin: 7px 0 0; font-size: 12.5px; color: var(--texto-2); }
+  .pasos-texto { margin: 6px 0 0; font-size: 12.5px; color: var(--texto-2); }
   .pasos-texto b { color: var(--texto); font-weight: 600; }
   .seccion > h2 {
     font-size: 14px; font-weight: 700; margin: 0 0 2px;
@@ -389,6 +399,12 @@
   .confirmo { display: flex; gap: 11px; align-items: flex-start; margin-top: 12px; }
   .confirmo input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--ok); }
   .confirmo label { font-size: 14px; }
+  /* .pista sólo tenía estilo dentro de .celda: en una casilla salía del mismo
+     tamaño que la etiqueta y dejaba de leerse como ayuda. */
+  .confirmo .pista {
+    display: block; margin-top: 3px;
+    font-size: 12.5px; font-weight: 400; color: var(--texto-2);
+  }
 
   /* ---------- Firma ---------- */
   .firma-caja { border: 1px solid var(--regla); border-radius: 10px; background: #fff; }
@@ -403,12 +419,23 @@
   .barra {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     background: rgba(255,255,255,.97); border-top: 1px solid var(--borde);
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    display: flex; align-items: center; gap: 12px; justify-content: space-between;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
   }
+  /* La barra cruza la pantalla, pero sus botones se alinean con el formulario.
+     Antes repartía con space-between y, en el paso 1 —donde el único botón
+     visible es Siguiente—, en un computador se iba al extremo izquierdo, a mil
+     píxeles de la hoja. */
+  .barra-dentro {
+    max-width: 820px; margin: 0 auto; padding: 0 18px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  @media (min-width: 860px) { .barra-dentro { padding: 0 38px; } }
   .barra .resumen { font-size: 13px; color: var(--texto-2); min-width: 0; }
   .barra .resumen b { color: var(--texto); font-size: 15px; display: block; }
   .barra .btn { flex: none; }
+  /* La acción principal va siempre pegada a la derecha, aunque sea lo único
+     que haya en la barra. */
+  #btn-siguiente, #btn-enviar { margin-left: auto; }
 
   dialog { border: 0; padding: 0; border-radius: 14px; max-width: 420px; width: calc(100% - 32px); }
   dialog::backdrop { background: rgba(22,22,22,.45); }
@@ -830,10 +857,12 @@
 </div>
 
 <div class="barra">
-  <button type="button" class="btn" id="btn-atras" hidden>Atrás</button>
-  <div class="resumen"><b id="b-monto">UF 0</b><span id="b-estado">Monto asegurado</span></div>
-  <button type="button" class="btn principal" id="btn-siguiente">Siguiente</button>
-  <button type="button" class="btn principal" id="btn-enviar" hidden>Enviar solicitud</button>
+  <div class="barra-dentro">
+    <button type="button" class="btn" id="btn-atras" hidden>Atrás</button>
+    <div class="resumen"><b id="b-monto">UF 0</b><span id="b-estado">Monto asegurado</span></div>
+    <button type="button" class="btn principal" id="btn-siguiente">Siguiente</button>
+    <button type="button" class="btn principal" id="btn-enviar" hidden>Enviar solicitud</button>
+  </div>
 </div>
 
 <dialog id="dlg-nueva" aria-labelledby="dlg-nueva-tit">
