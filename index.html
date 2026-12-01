@@ -64,6 +64,22 @@
 
   /* ---------- Secciones ---------- */
   .seccion { margin-top: 26px; break-inside: avoid; }
+
+  /* ---------- Pasos ----------
+     El formulario era una pared de 4.517 px: cinco pantallas y media de
+     teléfono con todo a la vista. Las secciones ya venían numeradas, así que
+     se muestran de a una y el número lo lleva esta barra. */
+  .pasos { margin-top: 22px; }
+  .pasos-barra {
+    height: 4px; border-radius: 999px; background: var(--borde); overflow: hidden;
+  }
+  .pasos-barra i {
+    display: block; height: 100%; width: 0; background: var(--tinta);
+    transition: width .18s cubic-bezier(.22, 1, .36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) { .pasos-barra i { transition: none; } }
+  .pasos-texto { margin: 7px 0 0; font-size: 12.5px; color: var(--texto-2); }
+  .pasos-texto b { color: var(--texto); font-weight: 600; }
   .seccion > h2 {
     font-size: 14px; font-weight: 700; margin: 0 0 2px;
     text-transform: uppercase; letter-spacing: .05em;
@@ -551,9 +567,14 @@
   <p class="bajada">Trigo, avena, cebada, triticale, maíz, raps y lupino. Cubre el incendio del cultivo mientras está en el predio, en proceso de cosecha.</p>
   <p class="temporada">Temporada 2026–2027 · HDI Seguros</p>
 
+  <div class="pasos">
+    <div class="pasos-barra"><i id="pasos-avance"></i></div>
+    <p class="pasos-texto"><b id="pasos-num">Paso 1 de 7</b> · <span id="pasos-tit"></span></p>
+  </div>
+
   <!-- 1 -->
-  <section class="seccion">
-    <h2>1 · Quién se asegura</h2>
+  <section class="seccion paso">
+    <h2>Quién se asegura</h2>
     <div class="campos">
       <label class="celda ancho"><span>Nombre o razón social</span>
         <input type="text" id="ase_nombre" maxlength="50" autocomplete="name"></label>
@@ -576,13 +597,15 @@
       <label class="celda"><span>Comuna</span>
         <input type="text" id="ase_comuna" maxlength="50"></label>
     </div>
-  </section>
 
-  <!-- 2 -->
-  <section class="seccion">
-    <h2>2 · Beneficiario</h2>
-    <p class="nota">Sólo si el seguro va a favor de un tercero, por ejemplo un banco o un poder comprador. Si no, déjalo vacío.</p>
-    <div class="campos">
+    <!-- Era una sección entera con dos campos siempre a la vista, para algo
+         que casi nunca aplica. Ahora es una casilla, como en el portal de HDI. -->
+    <div class="confirmo">
+      <input type="checkbox" id="hay-beneficiario">
+      <label for="hay-beneficiario">El seguro va a favor de otra persona o de un banco
+        <br><span class="pista">Por ejemplo un banco o un poder comprador. Si el seguro es para el mismo agricultor, déjala sin marcar.</span></label>
+    </div>
+    <div class="campos" id="campos-beneficiario" hidden>
       <label class="celda"><span>Nombre del beneficiario</span>
         <input type="text" id="ben_nombre"></label>
       <label class="celda"><span>RUT del beneficiario</span>
@@ -591,8 +614,8 @@
   </section>
 
   <!-- 3 -->
-  <section class="seccion">
-    <h2>3 · El predio</h2>
+  <section class="seccion paso">
+    <h2>El predio</h2>
     <div class="campos">
       <label class="celda ancho"><span>Nombre del predio o predios</span>
         <input type="text" id="pre_nombre"></label>
@@ -623,8 +646,8 @@
   </section>
 
   <!-- 5 -->
-  <section class="seccion">
-    <h2>4 · Desde cuándo y por cuántos días</h2>
+  <section class="seccion paso">
+    <h2>Desde cuándo y por cuántos días</h2>
     <p class="nota">HDI sólo ofrece tres plazos. El plazo cambia la tasa.</p>
     <div class="campos">
       <label class="celda"><span>Fecha de inicio</span>
@@ -640,8 +663,8 @@
   </section>
 
   <!-- 6 -->
-  <section class="seccion">
-    <h2>5 · Qué se siembra</h2>
+  <section class="seccion paso">
+    <h2>Qué se siembra</h2>
     <p class="nota">Anota primero tus potreros con su nombre y su cultivo. Las hectáreas las vas a medir en el mapa, en el paso siguiente — o puedes escribirlas si ya las sabes.</p>
     <div id="potreros"></div>
     <button type="button" class="btn" id="btn-potrero">+ Agregar otro potrero</button>
@@ -659,8 +682,8 @@
   </section>
 
   <!-- 4 -->
-  <section class="seccion">
-    <h2>6 · Dónde está cada potrero</h2>
+  <section class="seccion paso">
+    <h2>Dónde está cada potrero</h2>
     <p class="nota">HDI pide siempre un croquis con la ubicación de la siembra. Elige cómo lo vas a entregar.</p>
 
     <div class="pildoras" id="via-croquis" style="margin-bottom:16px">
@@ -746,8 +769,8 @@
   </section>
 
   <!-- 7 -->
-  <section class="seccion">
-    <h2>7 · Requisito obligatorio</h2>
+  <section class="seccion paso">
+    <h2>Requisito obligatorio</h2>
     <div class="confirmo">
       <input type="checkbox" id="estanque">
       <label for="estanque">Durante todo el período de cosecha habrá en el predio un <b>estanque móvil con mínimo 1.000 litros de agua</b>, una bomba de agua y una manguera de al menos 25 metros.
@@ -756,8 +779,8 @@
   </section>
 
   <!-- 8 -->
-  <section class="seccion">
-    <h2>8 · Firma</h2>
+  <section class="seccion paso">
+    <h2>Firma</h2>
     <p class="nota">Firma con el dedo sobre el recuadro.</p>
     <div class="firma-caja">
       <canvas id="firma"></canvas>
@@ -769,8 +792,8 @@
     </div>
   </section>
 
-  <!-- 9 -->
-  <section class="seccion">
+  <!-- Fuera de los pasos: se muestra junto con el último -->
+  <section class="seccion" id="seccion-extra">
     <p class="nota">Cada predio lleva su propia solicitud. Si el mismo cliente tiene
       otro fundo, envía ésta y empieza la siguiente sin volver a escribir sus datos.</p>
     <button type="button" class="btn" id="btn-nueva">Empezar una solicitud nueva</button>
@@ -778,8 +801,10 @@
 </div>
 
 <div class="barra">
+  <button type="button" class="btn" id="btn-atras" hidden>Atrás</button>
   <div class="resumen"><b id="b-monto">UF 0</b><span id="b-estado">Monto asegurado</span></div>
-  <button type="button" class="btn principal" id="btn-enviar">Enviar solicitud</button>
+  <button type="button" class="btn principal" id="btn-siguiente">Siguiente</button>
+  <button type="button" class="btn principal" id="btn-enviar" hidden>Enviar solicitud</button>
 </div>
 
 <dialog id="dlg-nueva" aria-labelledby="dlg-nueva-tit">
@@ -1979,6 +2004,11 @@
 
   function medirLienzo() {
     const r = lienzo.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    /* Desde que el formulario va por pasos, este recuadro está escondido casi
+       todo el rato. Si llega un cambio de tamaño mientras no se ve —girar el
+       teléfono, abrirse el teclado—, medirlo daría cero y la firma quedaría
+       de un píxel al llegar al último paso. Se mide sólo cuando se ve. */
+    if (!r.width || !r.height) return;
     lienzo.width = Math.max(1, r.width * dpr);
     lienzo.height = Math.max(1, r.height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2636,7 +2666,7 @@
   function guardar() {
     if (restaurando || descartado) return;
     try {
-      const d = { campos: {}, potreros: [], siembras: [], dias, modo, via: viaCroquis, punto: puntoElegido };
+      const d = { campos: {}, potreros: [], siembras: [], dias, modo, via: viaCroquis, punto: puntoElegido, paso };
       $$("input, select, textarea").forEach((e) => {
         if (!e.id || e.type === "file" || e.type === "search") return;
         d.campos[e.id] = e.type === "checkbox" ? e.checked : e.value;
@@ -2682,6 +2712,7 @@
       if (e.type === "checkbox") e.checked = !!v; else e.value = v;
     });
 
+    if (typeof d.paso === "number") paso = d.paso;
     if (d.dias) {
       dias = d.dias;
       $$("#dias button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.dias === dias)));
@@ -2730,7 +2761,77 @@
   /* ---------- Arranque ---------- */
   agregarPotrero();
   medirLienzo();
+  /* ---------- Pasos ---------- */
+  const pasos = $$(".seccion.paso");
+  let paso = 0;
+
+  function sincronizarBeneficiario() {
+    const hay = $("#hay-beneficiario").checked;
+    $("#campos-beneficiario").hidden = !hay;
+    if (!hay) { $("#ben_nombre").value = ""; $("#ben_rut").value = ""; }
+  }
+  $("#hay-beneficiario").addEventListener("change", () => { sincronizarBeneficiario(); guardar(); });
+
+  function pintarPasos() {
+    pasos.forEach((s, i) => { s.hidden = i !== paso; });
+    const ultimo = paso === pasos.length - 1;
+    const extra = $("#seccion-extra");
+    if (extra) extra.hidden = !ultimo;
+    $("#pasos-num").textContent = `Paso ${paso + 1} de ${pasos.length}`;
+    $("#pasos-tit").textContent = pasos[paso].querySelector("h2").textContent;
+    $("#pasos-avance").style.width = ((paso + 1) / pasos.length * 100) + "%";
+    $("#btn-atras").hidden = paso === 0;
+    $("#btn-siguiente").hidden = ultimo;
+    $("#btn-enviar").hidden = !ultimo;
+    // Al entrar al paso de la firma hay que medir el recuadro: pudo haber
+    // cambiado el tamaño de la pantalla mientras estaba escondido.
+    if (pasos[paso].contains(lienzo)) medirLienzo();
+  }
+
+  /* Se revisa al avanzar y no al final: avisar de un campo vacío después de
+     que la persona recorrió seis pantallas es hacerla volver sobre sus pasos. */
+  function faltaEnPaso(i) {
+    const s = pasos[i], faltan = [];
+    OBLIGATORIOS.forEach(([id, nombre]) => {
+      const e = document.getElementById(id);
+      if (e && s.contains(e) && !e.value.trim()) { faltan.push(nombre); e.classList.add("malo"); }
+    });
+    if (s.contains($("#dias")) && !dias) faltan.push("los días de cobertura");
+    if (s.contains($("#btn-potrero"))
+        && !$$(".potrero").some((p) => (parseFloat(p.querySelector(".p-has").value) || 0) > 0))
+      faltan.push("las hectáreas de al menos un potrero");
+    if (s.contains($("#btn-ampliar"))
+        && (viaCroquis === "mapa" ? !siembras.length : !croquisArchivo))
+      faltan.push("marcar los potreros en el mapa");
+    if (s.contains($("#estanque")) && !$("#estanque").checked)
+      faltan.push("confirmar el requisito del estanque");
+    return faltan;
+  }
+
+  function irAPaso(n) {
+    paso = Math.max(0, Math.min(pasos.length - 1, n));
+    pintarPasos();
+    guardar();
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  $("#btn-siguiente").addEventListener("click", () => {
+    $$("input.malo, select.malo").forEach((e) => e.classList.remove("malo"));
+    const faltan = faltaEnPaso(paso);
+    if (faltan.length) {
+      avisar("Falta completar", "<p>Para seguir hay que llenar:</p><ul>"
+        + faltan.map((f) => `<li>${f}</li>`).join("") + "</ul>");
+      const primero = pasos[paso].querySelector("input.malo, select.malo");
+      if (primero) primero.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    irAPaso(paso + 1);
+  });
+  $("#btn-atras").addEventListener("click", () => irAPaso(paso - 1));
+
   restaurar();
+  sincronizarBeneficiario();
+  pintarPasos();
   // Leaflet se carga con defer, así que el mapa se arma cuando la página terminó.
   const arrancar = () => { iniciarMapa(); repintarGuardadas(); };
   if (document.readyState === "complete") arrancar();
