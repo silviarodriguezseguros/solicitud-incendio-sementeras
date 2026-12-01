@@ -42,6 +42,10 @@
   .hoja {
     background: var(--panel); max-width: 820px; margin: 0 auto;
     padding: 22px 18px 32px;
+    /* Con los pasos hay pantallas cortas. Sin esto, la hoja blanca terminaba
+       a media altura y quedaba un bloque gris entre el pie y la barra. */
+    min-height: calc(100vh - 96px);
+    min-height: calc(100dvh - 96px);
   }
   @media (min-width: 860px) {
     body { padding-top: 22px; }
@@ -673,7 +677,10 @@
   <!-- 6 -->
   <section class="seccion paso">
     <h2>Qué se siembra</h2>
-    <p class="nota">Anota primero tus potreros con su nombre y su cultivo. Las hectáreas las vas a medir en el mapa, en el paso siguiente — o puedes escribirlas si ya las sabes.</p>
+    <p class="nota">Las hectáreas que escribas acá son las que se aseguran: de ellas sale
+      el monto y el precio del seguro. En el paso siguiente vas a marcar los potreros en
+      el mapa para el croquis, y si lo marcado no se parece a lo que anotaste te avisa,
+      pero no te cambia el número.</p>
     <div id="potreros"></div>
     <button type="button" class="btn" id="btn-potrero">+ Agregar otro potrero</button>
 
@@ -700,7 +707,9 @@
     </div>
 
     <div id="via-imagen" hidden>
-      <p class="nota">Sube la foto o captura donde se vea dónde está la siembra. Acuérdate de escribir a mano más arriba las hectáreas de cada potrero y la latitud y longitud del predio.</p>
+      <p class="nota">Sube la foto o captura donde se vea dónde está la siembra. Si entregas
+        la imagen por tu cuenta, acuérdate de haber escrito la latitud y la longitud del
+        predio en el paso «El predio».</p>
       <div class="croquis-caja">
         <button type="button" class="btn principal" id="btn-croquis">Elegir la imagen</button>
         <p id="croquis-nombre-2">Todavía no hay croquis.</p>
@@ -1211,6 +1220,18 @@
     return n || `Potrero ${i + 1}`;
   }
 
+  /* El nombre que escribió la persona, o nada. */
+  function nombrePropio(i) {
+    const p = $$(".potrero")[i];
+    return (p && p.querySelector(".p-nombre").value.trim()) || "";
+  }
+
+  /* Para las frases del tipo "el potrero X" y "del potrero X". Si no le pusieron
+     nombre, va el número solo: con nombrePotrero quedaba "el potrero Potrero 1". */
+  function cualPotrero(i) {
+    return nombrePropio(i) || String(i + 1);
+  }
+
   function marcado(i) {
     return siembras.some((s) => s.potrero === i);
   }
@@ -1232,7 +1253,8 @@
     if (rotulo) {
       const faltan = $$(".potrero").filter((p, i) => !marcado(i)).length;
       rotulo.textContent = !n ? "Potrero a marcar"
-        : faltan ? `Potrero ${turno + 1} de ${n} · ${nombrePotrero(turno)}`
+        : faltan ? `Potrero ${turno + 1} de ${n}`
+            + (nombrePropio(turno) ? ` · ${nombrePropio(turno)}` : "")
         : `Los ${n} potreros están marcados`;
     }
     cont.innerHTML = "";
@@ -1385,14 +1407,14 @@
       alerta = " Ojo: quedó muy chico, revisa que hayas rodeado todo el potrero.";
     }
 
-    const listo = nombrePotrero(indice);
+    const listo = cualPotrero(indice);
     turno = proximoSinMarcar(indice + 1);
     pintarTurnos();
     botonesDibujo();
 
     const faltan = $$(".potrero").filter((p, i) => !marcado(i)).length;
     ayuda(`Listo el potrero ${listo}.${alerta}` +
-      (faltan ? ` Ahora marca el potrero ${nombrePotrero(turno)}.`
+      (faltan ? ` Ahora marca el potrero ${cualPotrero(turno)}.`
               : " Ya están todos: vuelve al formulario."),
       true, `${nX(medidas)} ha`);
   }
@@ -1451,7 +1473,7 @@
     const ha = hectareas(puntos);
     // Mientras dibuja, la banda lleva el potrero a la izquierda y la
     // superficie en grande a la derecha.
-    ayuda(`Marcando el potrero ${nombrePotrero(turno)}`, true,
+    ayuda(`Marcando el potrero ${cualPotrero(turno)}`, true,
       puntos.length < 3 ? null : `${nX(ha)} ha`);
     botonesDibujo();
   }
@@ -1516,7 +1538,7 @@
         s.vertices[i] = [ll.lat, ll.lng];
         s.capa.setLatLngs(s.vertices);
         s.has = hectareas(s.vertices);
-        ayuda(`Corrigiendo el potrero ${nombrePotrero(s.potrero)}`, true, `${nX(s.has)} ha`);
+        ayuda(`Corrigiendo el potrero ${cualPotrero(s.potrero)}`, true, `${nX(s.has)} ha`);
       }, () => {
         pintarSiembras(); volcarHectareas(); marcadorTotal();
       });
@@ -1548,13 +1570,13 @@
   /* Siempre se dice "el potrero X": si no, un potrero llamado "La Casa"
      hace leer "Rodea La Casa con el dedo" y se entiende otra cosa. */
   function instruccionBase() {
-    const quien = `el potrero ${nombrePotrero(turno)}`;
+    const quien = `el potrero ${cualPotrero(turno)}`;
     if (marcado(turno)) {
       return `Ya marcaste ${quien}. Arrastra sus puntos blancos para corregirlo, o elige otro número arriba.`;
     }
     return modo === "dedo"
       ? `Rodea ${quien} con el dedo, sin levantarlo.`
-      : `Toca una por una las esquinas del potrero ${nombrePotrero(turno)}.`;
+      : `Toca una por una las esquinas del potrero ${cualPotrero(turno)}.`;
   }
 
   function ampliar() {
@@ -2811,6 +2833,12 @@
     // Al entrar al paso de la firma hay que medir el recuadro: pudo haber
     // cambiado el tamaño de la pantalla mientras estaba escondido.
     if (pasos[paso].contains(lienzo)) medirLienzo();
+    /* Y al entrar al del mapa hay que avisarle a Leaflet. Dibuja las baldosas
+       para el tamaño que tenía su caja cuando arrancó, y ahora arranca
+       escondida: sin este aviso queda media foto gris. */
+    if (mapa && pasos[paso].querySelector("#mapa")) {
+      setTimeout(() => mapa.invalidateSize(), 60);
+    }
   }
 
   /* Se revisa al avanzar y no al final: avisar de un campo vacío después de
