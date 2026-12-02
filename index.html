@@ -417,9 +417,21 @@
     background: #262d35; border: 1px solid #3a434e; color: #fff; padding: 0 12px;
   }
   .ficha-potrero input::placeholder { color: #8b94a0; }
+  .ficha-aviso { margin: 0; font-size: 0.8125rem; color: #aeb6bf; }
+  .ficha-aviso[hidden] { display: none; }
   .ficha-pie { display: flex; gap: 8px; justify-content: flex-end; margin-top: 2px; }
+  .ficha-pie .btn:disabled { opacity: .45; }
   .ficha-pie .btn { background: #262d35; border-color: #3a434e; color: #fff; min-height: 2.75rem; }
   .ficha-pie .btn.principal { background: #fff; border-color: #fff; color: #11161b; font-weight: 700; }
+
+  .cual-potrero {
+    flex: 1 1 100%; color: #aeb6bf; font-size: 0.8125rem;
+    letter-spacing: .06em; text-transform: uppercase;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cual-potrero b { color: #fff; }
+  .cual-potrero[hidden] { display: none; }
+  .cinta.abajo #btn-editar, .cinta.abajo #btn-rehacer { flex: 1 1 0; min-width: 0; }
 
   .toca-mapa {
     position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
@@ -1214,8 +1226,9 @@
                    placeholder="Trigo, avena, cebada…" enterkeyhint="next"></label>
           <label><span>Rinde qq/ha</span>
             <input type="text" id="ficha-rinde" inputmode="decimal" enterkeyhint="done"></label>
+          <p class="ficha-aviso" id="ficha-aviso">Falta el cultivo y el rinde: de ahí sale el precio.</p>
           <div class="ficha-pie">
-            <button type="button" class="btn" id="ficha-despues">Después</button>
+            <button type="button" class="btn" id="ficha-despues">Cancelar</button>
             <button type="button" class="btn principal" id="ficha-ok">Guardar</button>
           </div>
         </div>
@@ -1251,12 +1264,19 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg>
           <span id="cerrar-texto">Ya está</span>
         </button>
-        <!-- Un potrero ya marcado se corrige arrastrando sus puntos. Volver a
-             dibujarlo entero hay que pedirlo acá: antes pasaba sin querer, con
-             un clic al lado de un puntito. -->
+        <!-- Con un potrero marcado, la barra dice cuál es y ofrece las dos
+             cosas que se le pueden hacer, del mismo tamaño: cambiarle los
+             datos o volver a dibujarlo. Antes «Dibujarlo de nuevo» era un
+             botón chico y solitario al lado de un «Dibujar el potrero 4»
+             enorme, y no se entendía que fueran lo mismo. -->
+        <span class="cual-potrero" id="cual-potrero" hidden></span>
+        <button type="button" class="btn" id="btn-editar" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14.5 5.5l4 4"/></svg>
+          Editar datos
+        </button>
         <button type="button" class="btn" id="btn-rehacer" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h11a5 5 0 010 10h-6M4 9l4-4M4 9l4 4"/></svg>
-          Dibujarlo de nuevo
+          Dibujar de nuevo
         </button>
       </div>
     </div>
@@ -2199,11 +2219,7 @@
     mas.textContent = "+";
     mas.title = "Agregar otro potrero";
     mas.setAttribute("aria-label", mas.title);
-    mas.addEventListener("click", () => {
-      agregarPotrero();
-      nacidosEnElMapa.add($$(".potrero").length - 1);
-      seleccionar($$(".potrero").length - 1, false);
-    });
+    mas.addEventListener("click", () => abrirFicha(-1, 0));
     cont.appendChild(mas);
     marcadorTotal();
     const activo = cont.querySelector('[data-estado="toca"]');
@@ -2357,10 +2373,6 @@
     const faltan = $$(".potrero").filter((p, i) => !marcado(i)).length;
     /* "vuelve al formulario" ya no existe como botón: el de salir dice
        Listo, así que el texto nombra lo que la persona ve. */
-    if (nacidosEnElMapa.has(indice) && !$$(".potrero")[indice].querySelector(".p-cultivo").value.trim()) {
-      abrirFicha(indice, medidas);
-    }
-
     ayuda(`${listo} listo.${alerta}` +
       (faltan ? ` Ahora va ${nombrePropio(turno) || "el potrero " + (turno + 1)}.`
               : " Ya están todos: aprieta Listo."),
@@ -2402,6 +2414,14 @@
 
     if (cancelar) cancelar.hidden = !dibujando;
     if (rehacer) rehacer.hidden = !corrigiendo;
+    const editar = $("#btn-editar"), cual = $("#cual-potrero");
+    if (editar) editar.hidden = !corrigiendo;
+    if (cual) {
+      cual.hidden = !corrigiendo;
+      const s = siembras.find((x) => x.potrero === turno);
+      cual.innerHTML = `<b>${esc(nombrePropio(turno) || "Potrero " + (turno + 1))}</b>`
+        + (s ? ` · ${esc(nX(s.has))} ha` : "");
+    }
 
     deshacer.hidden = !puntos.length && !siembras.length;
     deshacer.title = puntos.length ? "Quitar el último punto"
@@ -2410,30 +2430,53 @@
 
   }
 
-  /* ---------- La ficha del potrero nuevo ---------- */
-  let fichaDe = -1;
+  /* ---------- La ficha del potrero: crear uno nuevo o corregir el suyo ----------
+     El potrero NO existe hasta que esta ficha se acepta. Antes el «+» lo creaba
+     de una, y apretándolo tres veces quedaban tres potreros vacíos en el
+     formulario sin que nadie los hubiera pedido. */
+  let fichaDe = -1, fichaCreando = false;
 
   function abrirFicha(i, has) {
-    const fila = $$(".potrero")[i];
-    if (!fila) return;
+    fichaCreando = i < 0;
     fichaDe = i;
-    $("#ficha-tit").textContent = `Potrero ${i + 1} · ${nX(has)} ha marcadas`;
-    $("#ficha-nombre").value = fila.querySelector(".p-nombre").value;
-    $("#ficha-cultivo").value = fila.querySelector(".p-cultivo").value;
-    $("#ficha-rinde").value = fila.querySelector(".p-rinde").value;
+    const fila = fichaCreando ? null : $$(".potrero")[i];
+    if (!fichaCreando && !fila) return;
+    $("#ficha-tit").textContent = fichaCreando
+      ? `Potrero ${$$(".potrero").length + 1} · datos`
+      : `${nombrePropio(i) || "Potrero " + (i + 1)}${has ? ` · ${nX(has)} ha marcadas` : ""}`;
+    $("#ficha-nombre").value = fila ? fila.querySelector(".p-nombre").value : "";
+    $("#ficha-cultivo").value = fila ? fila.querySelector(".p-cultivo").value : "";
+    $("#ficha-rinde").value = fila ? fila.querySelector(".p-rinde").value : "";
+    $("#ficha-ok").textContent = fichaCreando ? "Crear" : "Guardar";
     $("#ficha-potrero").hidden = false;
+    mirarFicha();
     $("#ficha-nombre").focus();
   }
 
   function cerrarFicha() {
     $("#ficha-potrero").hidden = true;
     fichaDe = -1;
+    fichaCreando = false;
+  }
+
+  /* Sin cultivo no hay precio del quintal, y sin rinde no hay monto: un
+     potrero sin esos dos no sirve para cotizar. El nombre sí puede faltar. */
+  function mirarFicha() {
+    const falta = !$("#ficha-cultivo").value.trim() || !$("#ficha-rinde").value.trim();
+    $("#ficha-ok").disabled = falta;
+    $("#ficha-aviso").hidden = !falta;
   }
 
   /* Lo que se escribe acá se escribe en la ficha de verdad, la del paso de los
      potreros: es el mismo dato, no una copia. El evento input es el que hace
      que el cultivo traiga su precio y que el monto se recalcule. */
   function guardarFicha() {
+    if ($("#ficha-ok").disabled) return;
+    if (fichaCreando) {
+      agregarPotrero();
+      fichaDe = $$(".potrero").length - 1;
+      nacidosEnElMapa.add(fichaDe);
+    }
     const fila = $$(".potrero")[fichaDe];
     if (fila) {
       [[".p-nombre", "#ficha-nombre"], [".p-cultivo", "#ficha-cultivo"],
@@ -2443,10 +2486,10 @@
         e.dispatchEvent(new Event("input", { bubbles: true }));
       });
     }
+    const creado = fichaCreando ? fichaDe : -1;
     cerrarFicha();
-    pintarTurnos();
-    botonesDibujo();
-    ayuda(instruccionBase(), true);
+    if (creado >= 0) seleccionar(creado, false);
+    else { pintarTurnos(); botonesDibujo(); ayuda(instruccionBase(), true); }
   }
 
   /* Deja el potrero elegido sin figura y listo para dibujarlo de nuevo. */
@@ -2960,6 +3003,12 @@
     $("#btn-rehacer").addEventListener("click", rehacerPotrero);
     $("#ficha-ok").addEventListener("click", guardarFicha);
     $("#ficha-despues").addEventListener("click", cerrarFicha);
+    $("#btn-editar").addEventListener("click", () => {
+      const s = siembras.find((x) => x.potrero === turno);
+      abrirFicha(turno, s ? s.has : 0);
+    });
+    ["#ficha-cultivo", "#ficha-rinde"].forEach((id) =>
+      $(id).addEventListener("input", mirarFicha));
     $("#ficha-potrero").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); guardarFicha(); }
     });
