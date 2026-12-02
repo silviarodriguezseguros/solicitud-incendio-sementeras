@@ -66,10 +66,17 @@
      fue al pie, plegado. */
   .cab { border-bottom: 2px solid var(--regla); padding-bottom: 9px; }
   .cab img { height: 34px; width: auto; display: block; }
-  h1 { font-size: 16px; line-height: 1.3; margin: 13px 0 0; font-weight: 700; }
+  /* El título de la página medía 16 px: igual que el texto que se escribe y
+     más chico que el título del paso. La jerarquía quedaba invertida. En un
+     formulario por pasos el encabezado que manda es el del paso; éste es sólo
+     el nombre del documento, así que baja de tono en vez de competir. */
+  h1 {
+    font-size: 13.5px; line-height: 1.35; margin: 12px 0 0;
+    font-weight: 500; color: var(--texto-2); letter-spacing: .01em;
+  }
   @media (min-width: 860px) {
     .cab img { height: 42px; }
-    h1 { font-size: 19px; }
+    h1 { font-size: 15px; }
   }
 
   /* ---------- Pie ---------- */
@@ -479,8 +486,19 @@
     display: flex; align-items: center; gap: 12px;
   }
   @media (min-width: 860px) { .barra-dentro { padding: 0 38px; } }
-  .barra .resumen { font-size: 13px; color: var(--texto-2); min-width: 0; }
-  .barra .resumen b { color: var(--texto); font-size: 15px; display: block; }
+  /* El resumen cede el espacio: con el texto del teléfono al 150% la barra
+     medía 439 px en una pantalla de 375 y el botón principal quedaba fuera.
+     Los botones no se encogen; el monto sí, y si no cabe se recorta antes de
+     empujar nada. */
+  .barra .resumen {
+    flex: 1 1 0; min-width: 0; font-size: 13px; color: var(--texto-2);
+    overflow: hidden;
+  }
+  .barra .resumen b,
+  .barra .resumen span {
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .barra .resumen b { color: var(--texto); font-size: 15px; }
   .barra .btn { flex: none; }
   /* La acción principal va siempre pegada a la derecha, aunque sea lo único
      que haya en la barra. */
@@ -1358,6 +1376,7 @@
       rotulo.textContent = !n ? "Potrero a marcar"
         : faltan ? `Potrero ${turno + 1} de ${n}`
             + (nombrePropio(turno) ? ` · ${nombrePropio(turno)}` : "")
+        : n === 1 ? "El potrero está marcado"
         : `Los ${n} potreros están marcados`;
     }
     cont.innerHTML = "";
@@ -1682,12 +1701,39 @@
       : `Toca una por una las esquinas del potrero ${cualPotrero(turno)}.`;
   }
 
+  /* El mapa a pantalla completa tapa el formulario y la barra, pero taparlos
+     no los apaga: con teclado o lector de pantalla se podía caer en un
+     "Siguiente" invisible y avanzar de paso sin verlo.
+     `inert` se hereda y no se puede deshacer en un hijo, y el mapa vive dentro
+     de la hoja, así que no se apaga la hoja entera: se apaga todo lo que la
+     acompaña y se deja vivo sólo #zona-mapa. */
+  function inertizarFondo(apagar) {
+    const zona = $("#zona-mapa"), hoja = $(".hoja");
+    if (!zona || !hoja) return;
+    /* Se sube desde el mapa hasta la hoja apagando a los HERMANOS de cada
+       nivel, nunca a la rama que lleva al mapa. El mapa está metido dentro de
+       #via-mapa, así que apagar "los hijos de la sección" lo apagaba a él
+       también: inert se hereda y no hay forma de deshacerlo en un hijo. */
+    const objetivos = [$(".barra")];
+    let nodo = zona;
+    while (nodo && nodo !== hoja && nodo.parentElement) {
+      [...nodo.parentElement.children].forEach((h) => { if (h !== nodo) objetivos.push(h); });
+      nodo = nodo.parentElement;
+    }
+    objetivos.forEach((e) => {
+      if (!e) return;
+      if (apagar) e.setAttribute("inert", "");
+      else e.removeAttribute("inert");
+    });
+  }
+
   function ampliar() {
     if (!$$(".potrero").length) agregarPotrero();
     turno = proximoSinMarcar(0);
     enPantallaCompleta = true;
     $("#zona-mapa").classList.add("completa");
     document.body.style.overflow = "hidden";
+    inertizarFondo(true);
     setTimeout(() => { mapa.invalidateSize(); marcadorTotal(); botonesDibujo(); }, 60);
     pintarTurnos();
     ayuda(instruccionBase(), true);
@@ -1696,6 +1742,7 @@
 
   function salir() {
     enPantallaCompleta = false;
+    inertizarFondo(false);
     limpiarTrazo();
     quitarTiradores();
     $("#zona-mapa").classList.remove("completa");
@@ -1709,7 +1756,7 @@
       ? "Abre el mapa y rodea cada potrero de la lista."
       : (faltan
           ? `Quedan ${faltan} potrero(s) sin marcar en el mapa.`
-          : "Todos marcados. Ahora genera el croquis más abajo."));
+          : "Listo, ya están todos. El croquis se arma solo al enviar."));
   }
 
   function cambiarModo(nuevo) {
