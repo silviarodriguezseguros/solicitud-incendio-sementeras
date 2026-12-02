@@ -3511,9 +3511,9 @@
     } else if (!croquisArchivo) {
       faltan.push("la imagen del croquis");
     }
-    /* HDI exige la latitud y la longitud del predio. Marcando en el mapa se
-       llenan solas con el pin; subiendo una imagen no las llena nadie, y era
-       un recordatorio en letra chica que nadie lee. */
+    /* HDI pide la latitud y la longitud del predio en su instructivo, paso 6.
+       Marcando en el mapa se llenan solas con el pin; subiendo una imagen no
+       las llena nadie, y era un recordatorio en letra chica que nadie lee. */
     if (!V("pre_lat") || !V("pre_lon")) {
       faltan.push("la latitud y la longitud del predio");
       $("#pre_lat").classList.add("malo");
