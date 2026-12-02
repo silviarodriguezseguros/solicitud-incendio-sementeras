@@ -460,6 +460,16 @@
   .buscador input::placeholder { color: #8b94a0; }
   .buscador .btn { flex: none; }
 
+  /* En un computador la pantalla completa mide 1400 px de ancho: el buscador
+     estirado de pared a pared y un interruptor de dos mitades enormes se leen
+     como otra cosa. Las barras se quedan del ancho de un teléfono grande, al
+     medio, que es para lo que están pensadas. El mapa sigue entero. */
+  @media (min-width: 860px) {
+    #zona-mapa.completa .cinta,
+    #zona-mapa.completa .turnos-fila,
+    #zona-mapa.completa .resultados { max-width: 720px; width: 100%; margin-inline: auto; }
+  }
+
   .resultados {
     list-style: none; margin: 0; padding: 0 12px 10px; background: #11161b;
     max-height: 190px; overflow-y: auto; flex: none;
@@ -471,12 +481,6 @@
   }
   .resultados li small { display: block; color: #8b94a0; font-size: 0.8125rem; }
   .resultados li.aviso { cursor: default; color: #aeb6bf; }
-
-  .total-turnos {
-    flex: none; color: #aeb6bf; white-space: nowrap; letter-spacing: .06em;
-    font-size: 0.8125rem; text-transform: uppercase;
-  }
-  .total-turnos b { color: #fff; }
 
   /* Un solo control de dos caras en vez de dos botones sueltos. */
   /* Las dos mitades miden lo mismo aunque "Punto por punto" sea más largo
@@ -500,14 +504,18 @@
      El verde petróleo señala el seleccionado, igual que en el resto del sitio;
      acá va una versión más clara porque el fondo es oscuro. */
   .turnos-fila {
-    display: flex; align-items: center; gap: 10px;
-    padding: 5px 15px 9px; background: #11161b; flex: none;
+    display: flex; align-items: center;
+    padding: 4px 15px 8px; background: #11161b; flex: none;
   }
   .turnos {
     display: flex; gap: 6px; background: #11161b;
     overflow-x: auto; flex: 1 1 auto; min-width: 0;
     -webkit-overflow-scrolling: touch; align-items: center;
+    /* Se corre de lado con seis potreros, pero sin barra a la vista: en una
+       fila de 50 px de alto la barra es más gruesa que prolija. */
+    scrollbar-width: none;
   }
+  .turnos::-webkit-scrollbar { display: none; }
   /* Todos los potreros ocupan exactamente lo mismo: un círculo con su número.
      Si el estado agregara un visto adentro, el ancho cambiaría y con diez
      potreros la fila quedaría desprolija. El estado va en el color. */
@@ -515,44 +523,47 @@
     font: inherit; font-size: 0.9375rem; font-weight: 600; flex: none; cursor: pointer;
     width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
-    border: 1.5px solid #3a434e; background: #1b222a; color: #8b94a0;
+    border: 2px solid #3a434e; background: #1b222a; color: #8b94a0;
     font-variant-numeric: tabular-nums;
     transition: background var(--paso), border-color var(--paso), color var(--paso);
   }
-  /* Marcado */
-  /* El color de cada potrero lo pone el guion; esto es el respaldo por si
-     la figura ya no está. */
-  .turnos button[data-estado="listo"] { background: #2f8a68; border-color: #2f8a68; color: #fff; }
-  /* En el que se está trabajando */
-  .turnos button[data-estado="toca"] {
-    background: #fff; border-color: #fff; color: #11161b;
-    box-shadow: 0 0 0 3px rgba(47, 138, 104, .95);
+  /* El color de cada potrero —su borde desde el principio, el círculo entero
+     cuando ya está marcado— lo pone el guion, porque cada número tiene el
+     suyo. Acá queda sólo lo que distingue al elegido: un aro blanco, que se
+     ve igual de bien sobre los seis colores. */
+  .turnos button[data-elegido="true"] {
+    /* El aro va por dentro: por fuera hay que dejarle hueco arriba y abajo en
+       una fila con scroll, y ese hueco sale del mapa. */
+    box-shadow: inset 0 0 0 2px #fff;
   }
 
-  /* La instrucción va como banda al borde de arriba del mapa, no como globo
-     centrado: se lee de corrido, no tapa donde se dibuja y no pelea con el
-     crédito de las imágenes, que por las condiciones de uso debe quedar. */
+  /* La instrucción va como banda al borde de ABAJO del mapa, chica y clara.
+     Estaba arriba y le quitaba el lugar a los números de los potreros, que con
+     cinco o seis piden la fila entera; y era lo primero que se leía, cuando lo
+     primero que hay que ver es qué potrero toca. Abajo queda al lado del
+     interruptor de cómo dibujar, que es la otra cosa que se mira sin mirar. */
   .pista-flotante {
-    position: absolute; left: 0; right: 0; top: 0;
+    position: absolute; left: 0; right: 0; bottom: 0;
     /* Por encima de los paneles de Leaflet (400) y de sus controles (800). */
     z-index: 1000; pointer-events: none; margin: 0;
-    background: rgba(20, 26, 32, .86); color: #fff;
-    font-size: 0.875rem; line-height: 1.35; padding: 11px 15px;
+    background: rgba(17, 22, 27, .82); color: #e6e9ec;
+    font-size: 0.8125rem; line-height: 1.35; padding: 7px 15px;
     display: flex; align-items: baseline; gap: 10px;
+    /* Con la letra del sistema al 200% la cifra no cabe al lado de la frase y
+       se salía del borde: baja sola a la línea siguiente. */
+    flex-wrap: wrap;
   }
-  /* El hijo directo es la cifra de hectáreas, que se va a la derecha. El
-     nombre del potrero también va en negrita, pero dentro de la frase. */
-  .pista-flotante > b { margin-left: auto; font-size: 1.0625rem; white-space: nowrap; }
+  /* El hijo directo es la cifra —las hectáreas de lo que se está marcando, o
+     el total— y se va a la derecha. El nombre del potrero también va en
+     negrita, pero dentro de la frase y del color de su figura. */
+  .pista-flotante > b { margin-left: auto; color: #fff; }
   .pista-flotante .nombre-potrero { font-weight: 700; }
   .pista-flotante[hidden] { display: none; }
 
-  /* El zoom baja para no quedar debajo de la banda. El alto era fijo, 46 px,
-     que es lo que mide la banda con una sola línea: con dos —y con dos
-     termina apenas el nombre del potrero es largo— el "+" quedaba debajo y no
-     se podía alejar el mapa. Ahora el alto lo mide el propio guion. */
-  #zona-mapa.completa .leaflet-top.leaflet-left {
-    margin-top: calc(var(--alto-pista, 46px) + 10px);
-  }
+  /* El crédito de las imágenes vive abajo a la derecha, justo donde ahora va
+     la banda. Es obligatorio que se vea, así que en pantalla completa se pasa
+     arriba, donde no hay nada encima del mapa. */
+  #zona-mapa.completa .leaflet-bottom.leaflet-right { top: 0; bottom: auto; }
   /* El zoom viene de Leaflet a 26 px de lado. Esto se usa con el pulgar y
      muchas veces con guantes: se sube a 40, que es lo que mide todo lo demás
      que se toca en esta pantalla. */
@@ -1081,12 +1092,11 @@
 
       <ul class="resultados" id="resultados" hidden></ul>
 
-      <!-- El rótulo iba en su propia fila y repetía lo que ya dice la banda
-           de instrucciones, con el texto cortado por la mitad. El total de
-           hectáreas sí sirve, así que se queda, al lado de los números. -->
+      <!-- Arriba del mapa no va nada más que los potreros: con cuatro o cinco
+           la fila se llena y necesita correrse de lado. El total de hectáreas
+           se fue a la banda de abajo, que ya muestra cifras. -->
       <div class="turnos-fila solo-grande">
         <div class="turnos" id="turnos"></div>
-        <span class="total-turnos" id="total-turnos">sin marcar</span>
       </div>
 
       <div class="marco-mapa">
@@ -1104,7 +1114,7 @@
         <div class="segmento" role="group" aria-label="Cómo dibujar">
           <button type="button" id="modo-dedo" aria-pressed="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s3 6 6 6 3-2 3-2"/></svg>
-            Con el dedo
+            <span id="modo-dedo-texto">Con el dedo</span>
           </button>
           <button type="button" id="modo-esquinas" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1118,6 +1128,13 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg>
           <span id="cerrar-texto">Cerrar potrero</span>
         </button>
+        <!-- Un potrero ya marcado se corrige arrastrando sus puntos. Volver a
+             dibujarlo entero hay que pedirlo acá: antes pasaba sin querer, con
+             un clic al lado de un puntito. -->
+        <button type="button" class="btn" id="btn-rehacer" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h11a5 5 0 010 10h-6M4 9l4-4M4 9l4 4"/></svg>
+          Dibujarlo de nuevo
+        </button>
       </div>
     </div>
 
@@ -1125,13 +1142,15 @@
       <button type="button" class="btn principal" id="btn-ampliar">Abrir el mapa y marcar</button>
     </div>
 
-    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Abre el mapa y rodea cada potrero con el dedo. Las hectáreas y el croquis salen solos.</p>
+    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Abre el mapa y rodea cada potrero. Las hectáreas y el croquis salen solos.</p>
 
     <div class="siembras" id="siembras"></div>
 
       <input type="file" id="croquis" accept="image/*" hidden>
       <p class="nota" style="margin-top:12px">El croquis se arma solo con lo que marcaste
-        y se adjunta al final, en la hoja 2 del documento. No tienes que hacer nada más.</p>
+        y se adjunta al final, en la hoja 2 del documento. No tienes que hacer nada más.
+        Es un dibujo referencial: no tiene que quedar exacto, y las hectáreas que valen
+        son las que escribiste en cada potrero.</p>
     </div>
   </section>
 
@@ -1788,7 +1807,19 @@
      el croquis sin que la persona tenga que ir a Google Maps. */
 
   const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
-  const COLORES = ["#ffd400", "#ff7a00", "#39d0ff", "#b36bff", "#59e07a", "#ff5d8f"];
+  /* Un color por potrero. Eran seis y con siete el 7 volvía a salir amarillo
+     como el 1: dos figuras del mismo color en la foto y no se sabe cuál es
+     cuál. Diez alcanzan para cualquier predio. Todos dan 5:1 o más con el
+     número en tinta encima, que es lo que pide la norma para texto chico. */
+  const COLORES = ["#ffd400", "#ff7a00", "#39d0ff", "#b36bff", "#59e07a", "#ff5d8f",
+                   "#00e5c0", "#ff6b6b", "#d9a066", "#e0e4e8"];
+
+  /* El color lo manda el NÚMERO del potrero, no el orden en que se dibujó. Así
+     el 1 es amarillo antes de tener figura, mientras se dibuja y después, y el
+     círculo de arriba puede llevar su color desde el principio. Antes se
+     repartía por orden de dibujo (`siembras.length`) y al recargar la página
+     se repartía por índice: los colores cambiaban solos. */
+  function colorDe(i) { return COLORES[i % COLORES.length]; }
 
   /* Hasta dónde se puede acercar al encuadrar una figura. Sin tope, un potrero
      chico en una pantalla alta llevaba el mapa más allá de donde Esri tiene
@@ -1799,10 +1830,18 @@
 
   let mapa = null, marcador = null;
   /* Con el dedo es cómodo en el teléfono; con el mouse, arrastrar un contorno
-     entero es incómodo, así que en computador se parte en punto por punto. */
-  const ESTACTIL = matchMedia("(pointer: coarse)").matches;
+     entero es incómodo, así que en computador se parte en punto por punto.
+     No basta con preguntar si el puntero es grueso: un notebook con pantalla
+     táctil contesta que sí y se trabaja con el mouse igual. Desde 900 px de
+     ancho se asume computador. */
+  const ESTACTIL = matchMedia("(pointer: coarse)").matches && innerWidth < 900;
   let modo = ESTACTIL ? "dedo" : "esquinas", enPantallaCompleta = false, turno = 0;
   let puntos = [], lineaTmp = null, siembras = [];
+  /* El potrero que está en corrección, con sus puntos a la vista. Mientras hay
+     uno, el mapa NO empieza un dibujo nuevo: era lo que hacía perder el trabajo
+     al soltar un clic fuera de un puntito. */
+  let editando = null;
+  let totalTexto = "";
 
   /* Área en hectáreas. Para un potrero la Tierra se puede tratar como plana:
      se proyecta a metros alrededor de su propia latitud y se aplica la
@@ -1824,30 +1863,37 @@
     return Math.abs(s) / 2 / 10000;
   }
 
-  function ayuda(txt, activa, cifra, resaltar) {
+  function ayuda(txt, activa, cifra, resaltar, tono) {
     const e = $("#mapa-ayuda");
     e.textContent = txt;
     e.classList.toggle("activa", !!activa);
     const p = $("#pista");
-    /* El nombre del potrero va en negrita. Sin eso, "toca las esquinas del
-       potrero El Llano" se lee como si "El Llano" fuera parte de la frase y
-       no el nombre que la persona escribió. Desde tres letras, para que un
-       nombre de una sola letra no ponga media frase en negrita. */
+    /* El nombre del potrero va en negrita Y DEL COLOR CON QUE SE PINTA en el
+       mapa. Sin eso, "toca las esquinas del potrero El Llano" se lee como si
+       "El Llano" fuera parte de la frase, y sobre todo no se sabe cuál de las
+       figuras de la foto es ésa. Desde tres letras, para que un nombre de una
+       sola letra no ponga media frase en negrita. */
     const nombre = resaltar === undefined ? nombrePropio(turno) : resaltar;
+    const color = tono === undefined ? colorDe(turno) : tono;
     let cuerpo = esc(txt);
     if (nombre && String(nombre).length >= 3) {
       const marca = esc(nombre);
-      cuerpo = cuerpo.split(marca).join(`<b class="nombre-potrero">${marca}</b>`);
+      cuerpo = cuerpo.split(marca).join(
+        `<b class="nombre-potrero" style="color:${color}">${marca}</b>`);
     }
-    p.innerHTML = `<span>${cuerpo}</span>` + (cifra ? `<b>${esc(cifra)}</b>` : "");
+    /* A la derecha va la cifra que importa en ese momento: la del potrero que
+       se está dibujando o corrigiendo y, cuando no hay ninguno, el total
+       marcado. Antes el total vivía arriba, en la fila de los números, y le
+       quitaba el espacio justo cuando hay cuatro o cinco potreros. */
+    const cuenta = cifra === undefined || cifra === null ? totalTexto : cifra;
+    p.innerHTML = `<span>${cuerpo}</span>` + (cuenta ? `<b>${esc(cuenta)}</b>` : "");
     p.hidden = !enPantallaCompleta || !txt;
   }
 
-  /* Los controles de zoom de Leaflet se apartan según lo que mida la banda de
-     instrucciones, que crece a dos líneas con los textos largos. Se mide sola
-     cada vez que cambia, también al girar el teléfono. */
-  /* Debajo del zoom va el deshacer. Como la banda de instrucciones cambia de
-     alto y el zoom baja con ella, se mide dónde termina de verdad en vez de
+  /* La banda de instrucciones pasó al borde de ABAJO del mapa: arriba el
+     espacio es de los números de los potreros, que con cinco o seis ya piden
+     la fila entera. Por eso el zoom ya no tiene que bajar nada.
+     Debajo del zoom va el deshacer, y dónde termina el zoom se mide en vez de
      suponerlo. */
   function acomodarFlotantes() {
     const zona = $("#zona-mapa"), marco = $(".marco-mapa");
@@ -1859,11 +1905,7 @@
   }
 
   if (window.ResizeObserver) {
-    new ResizeObserver(([e]) => {
-      $("#zona-mapa").style.setProperty("--alto-pista",
-        Math.round(e.target.getBoundingClientRect().height) + "px");
-      acomodarFlotantes();
-    }).observe($("#pista"));
+    new ResizeObserver(() => acomodarFlotantes()).observe($("#pista"));
   }
 
   /* ---------- Turnos: qué potrero toca marcar ----------
@@ -1901,6 +1943,25 @@
     return Math.min(desde, n - 1);
   }
 
+  /* Elegir un potrero: desde su número de arriba o tocando su figura en el
+     mapa. Es un solo camino para que tocar la figura y tocar el número dejen
+     el mapa en el mismo estado. */
+  function seleccionar(i, encuadrar) {
+    turno = i;
+    limpiarTrazo();
+    const s = siembras.find((x) => x.potrero === i);
+    if (s) {
+      /* Tocando la figura NO se mueve el mapa: la persona ya la tiene a la
+         vista y moverlo bajo su dedo la desorienta. Desde el número sí, que
+         puede estar fuera de la pantalla. */
+      if (encuadrar) mapa.fitBounds(L.polygon(s.vertices).getBounds(), { padding: [50, 50], maxZoom: ZOOM_TOPE });
+      mostrarTiradores(s);
+    } else quitarTiradores();
+    pintarTurnos();
+    botonesDibujo();
+    ayuda(instruccionBase(), true, s ? `${nX(s.has)} ha` : null);
+  }
+
   function pintarTurnos() {
     const cont = $("#turnos");
     if (!cont) return;
@@ -1910,27 +1971,21 @@
       b.type = "button";
       const estado = marcado(i) ? "listo" : (i === turno ? "toca" : "falta");
       b.textContent = String(i + 1);
-      /* El número toma el color con que quedó pintado su potrero en el mapa.
-         Antes todos los marcados salían del mismo verde y no había manera de
-         saber cuál de las figuras de la foto era cuál. */
-      const suya = siembras.find((x) => x.potrero === i);
-      if (estado === "listo" && suya) {
-        b.style.background = suya.color;
-        b.style.borderColor = suya.color;
-        b.style.color = "#11161b";
-      }
+      /* El número lleva su color DESDE EL PRINCIPIO: el borde antes de tener
+         figura, y el círculo entero pintado cuando ya está marcado. Así se sabe
+         de qué color va a salir lo que se está por dibujar, y cuál de las
+         figuras de la foto es cuál. */
+      const color = colorDe(i);
+      b.style.borderColor = color;
+      if (estado === "listo") { b.style.background = color; b.style.color = "#11161b"; }
+      else b.style.color = color;
       b.title = nombrePotrero(i) + (estado === "listo" ? " · marcado" : " · sin marcar");
       b.setAttribute("aria-label", b.title);
       b.dataset.estado = estado;
-      b.addEventListener("click", () => {
-        turno = i;
-        limpiarTrazo();
-        const s = siembras.find((x) => x.potrero === i);
-        if (s) { mapa.fitBounds(L.polygon(s.vertices).getBounds(), { padding: [50, 50], maxZoom: ZOOM_TOPE }); mostrarTiradores(s); }
-        else quitarTiradores();
-        pintarTurnos();
-        ayuda(instruccionBase(), true);
-      });
+      /* El aro de "acá estoy" no puede ir en el estado: el potrero en que se
+         trabaja casi siempre es uno ya marcado, y quedaba sin señalar. */
+      b.dataset.elegido = String(i === turno);
+      b.addEventListener("click", () => seleccionar(i, true));
       cont.appendChild(b);
     });
     marcadorTotal();
@@ -1938,14 +1993,13 @@
     if (activo) activo.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
+  /* El total marcado ya no tiene su propio rincón arriba: se guarda acá y la
+     banda de abajo lo muestra cuando no hay una cifra más puntual que decir. */
   function marcadorTotal() {
     const t = siembras.reduce((a, s) => a + s.has, 0);
-    const caja = $("#total-turnos");
-    if (caja) {
-      caja.innerHTML = siembras.length
-        ? `<b>${nX(t)} ha</b> en ${siembras.length} potrero${siembras.length > 1 ? "s" : ""}`
-        : "sin marcar";
-    }
+    totalTexto = siembras.length
+      ? `${nX(t)} ha en ${siembras.length} potrero${siembras.length > 1 ? "s" : ""}`
+      : "";
   }
 
   /* HDI pide que la latitud y la longitud se copien del SII (su instructivo,
@@ -2033,13 +2087,13 @@
       ayuda("Faltan esquinas: se necesitan tres.", true);
       return;
     }
-    const color = COLORES[siembras.length % COLORES.length];
-    const capa = L.polygon(puntos, { color, weight: 3, fillOpacity: .25, interactive: false }).addTo(mapa);
-    capa.opciones = { color };
     // La figura va al potrero que toca según la lista. Si ese potrero ya
     // estaba marcado, la nueva reemplaza a la anterior.
     const indice = Math.min(turno, Math.max($$(".potrero").length - 1, 0));
     while ($$(".potrero").length <= indice) agregarPotrero();
+    const color = colorDe(indice);
+    const capa = L.polygon(puntos, { color, weight: 3, fillOpacity: .25, interactive: false }).addTo(mapa);
+    capa.opciones = { color };
     const previa = siembras.findIndex((s) => s.potrero === indice);
     if (previa >= 0) { mapa.removeLayer(siembras[previa].capa); siembras.splice(previa, 1); }
 
@@ -2061,16 +2115,20 @@
     pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos();
     mostrarTiradores(siembras[siembras.length - 1]);
 
-    // Aviso si lo marcado no se parece a lo que había anotado a mano.
+    /* El croquis es un dibujo referencial: HDI cobra por las hectáreas que
+       declara el agricultor, no por lo que dé el trazo. Así que esto informa,
+       no reta: decía "Ojo: escribiste 25,5 y marcaste 114,1" y ponía nervioso
+       a alguien que no se equivocó en nada. */
     let alerta = "";
     if (escritas > 0 && Math.abs(medidas - escritas) / escritas > 0.25) {
-      alerta = ` Ojo: escribiste ${nX(escritas)} ha y marcaste ${nX(medidas)}. Valen las ${nX(escritas)}.`;
+      alerta = ` Valen tus ${nX(escritas)} ha: el croquis es referencial.`;
     } else if (medidas < 0.5) {
-      alerta = " Ojo: quedó muy chico, revisa el trazo.";
+      alerta = " Quedó chico; si falta, arrastra sus puntos.";
     }
 
     const listo = cualPotrero(indice);
     turno = proximoSinMarcar(indice + 1);
+    if (turno !== indice) quitarTiradores();
     pintarTurnos();
     botonesDibujo();
 
@@ -2080,7 +2138,7 @@
     ayuda(`${listo} listo.${alerta}` +
       (faltan ? ` Ahora va ${nombrePropio(turno) || "el potrero " + (turno + 1)}.`
               : " Ya están todos: aprieta Listo."),
-      true, `${nX(medidas)} ha`, listo);
+      true, `${nX(medidas)} ha`, listo, colorDe(indice));
   }
 
   function limpiarTrazo() {
@@ -2092,6 +2150,7 @@
      falta ningún botón para cerrar: se cierra al levantar el dedo. */
   function botonesDibujo() {
     const cerrar = $("#btn-cerrar"), deshacer = $("#btn-deshacer");
+    const rehacer = $("#btn-rehacer");
     const marcando = puntos.length > 0;
 
     cerrar.hidden = !(modo === "esquinas" && marcando);
@@ -2104,15 +2163,35 @@
         : `Cerrar · ${nX(ha)} ha`;
     }
 
+    /* El potrero elegido ya está marcado: no se dibuja, se corrige. Para
+       dibujarlo de nuevo hay que pedirlo, porque antes bastaba un clic al lado
+       de un puntito para empezar otro trazo y perder el que estaba hecho. */
+    const corrigiendo = !marcando && marcado(turno);
+    if (rehacer) rehacer.hidden = !corrigiendo;
+
     deshacer.hidden = !marcando && !siembras.length;
-    deshacer.title = marcando ? "Quitar el último punto" : "Borrar el último potrero";
+    deshacer.title = marcando ? "Quitar el último punto"
+      : marcado(turno) ? `Borrar ${cualPotrero(turno)}` : "Borrar el último potrero";
     deshacer.setAttribute("aria-label", deshacer.title);
 
-    /* Mientras hay un trazo a medias, el interruptor de cómo dibujar no sirve
-       —nadie cambia de modo con medio potrero hecho— y es lo que hacía que la
-       barra se partiera en dos filas justo cuando más falta hace el mapa. */
+    /* El interruptor de cómo dibujar sólo aparece cuando se va a dibujar. Con
+       un trazo a medias nadie cambia de modo, y corrigiendo tampoco sirve: era
+       lo que partía la barra de abajo en dos filas justo cuando más falta hace
+       el mapa. */
     const seg = $(".cinta.abajo .segmento");
-    if (seg) seg.hidden = !cerrar.hidden;
+    if (seg) seg.hidden = marcando || corrigiendo;
+  }
+
+  /* Deja el potrero elegido sin figura y listo para dibujarlo de nuevo. */
+  function rehacerPotrero() {
+    const k = siembras.findIndex((x) => x.potrero === turno);
+    if (k < 0) return;
+    mapa.removeLayer(siembras[k].capa);
+    siembras.splice(k, 1);
+    quitarTiradores();
+    limpiarTrazo();
+    pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos(); botonesDibujo();
+    ayuda(instruccionBase(), true);
   }
 
   function dibujarTemporal() {
@@ -2122,11 +2201,13 @@
     // grupo. Y todo sin interacción, porque si no la figura tapa el mapa
     // y se come los toques siguientes.
     lineaTmp = L.layerGroup().addTo(mapa);
+    // Del color del potrero que se está marcando, y de línea cortada mientras
+    // no esté cerrado: así se ve de entrada que lo que se dibuja es el 1.
+    const tono = colorDe(turno);
     const forma = puntos.length > 2 ? L.polygon : L.polyline;
-    const trazo = forma(puntos, { color: "#fff", weight: 2.5, dashArray: "6 5", fillOpacity: .12, interactive: false }).addTo(lineaTmp);
+    const trazo = forma(puntos, { color: tono, weight: 3, dashArray: "6 5", fillOpacity: .14, interactive: false }).addTo(lineaTmp);
     if (modo === "esquinas") {
       // Cada punto puesto se puede agarrar y correr en el momento.
-      const tono = COLORES[siembras.length % COLORES.length];
       puntos.forEach((p, i) => {
         const t = L.circleMarker(p, {
           radius: 8, color: tono, weight: 3, fillColor: "#11161b", fillOpacity: .4,
@@ -2144,7 +2225,7 @@
     // Mientras dibuja, la banda lleva el potrero a la izquierda y la
     // superficie en grande a la derecha.
     ayuda(`Marcando ${nombrePropio(turno) || "el potrero " + (turno + 1)}`, true,
-      puntos.length < 3 ? null : `${nX(ha)} ha`);
+      puntos.length < 3 ? "" : `${nX(ha)} ha`);
     botonesDibujo();
   }
 
@@ -2155,6 +2236,7 @@
 
   function quitarTiradores() {
     if (tiradores) { mapa.removeLayer(tiradores); tiradores = null; }
+    editando = null;
   }
 
   /* Hace que un puntito del mapa se pueda agarrar y arrastrar con el dedo.
@@ -2197,23 +2279,56 @@
   function mostrarTiradores(s) {
     quitarTiradores();
     if (!s || !enPantallaCompleta) return;
+    editando = s;
     tiradores = L.layerGroup().addTo(mapa);
+    const avisar = () => {
+      s.capa.setLatLngs(s.vertices);
+      s.has = hectareas(s.vertices);
+      ayuda(`Corrigiendo ${nombrePropio(s.potrero) || "el potrero " + (s.potrero + 1)}`,
+        true, `${nX(s.has)} ha`, nombrePropio(s.potrero), s.color);
+    };
+    const guardar = () => {
+      pintarSiembras(); volcarHectareas(); marcadorTotal();
+      mostrarTiradores(s);      // los medios quedaron corridos: se rehacen
+    };
+
     s.vertices.forEach((v, i) => {
       // Del color de su potrero, para saber cuál se está corrigiendo.
       const t = L.circleMarker(v, {
         radius: 8, color: s.color, weight: 3, fillColor: "#11161b", fillOpacity: .4,
         className: "tirador",
       }).addTo(tiradores);
-      hacerArrastrable(t, (ll) => {
-        s.vertices[i] = [ll.lat, ll.lng];
-        s.capa.setLatLngs(s.vertices);
-        s.has = hectareas(s.vertices);
-        ayuda(`Corrigiendo ${nombrePropio(s.potrero) || "el potrero " + (s.potrero + 1)}`,
-          true, `${nX(s.has)} ha`, nombrePropio(s.potrero));
-      }, () => {
-        pintarSiembras(); volcarHectareas(); marcadorTotal();
-      });
+      hacerArrastrable(t, (ll) => { s.vertices[i] = [ll.lat, ll.lng]; avisar(); }, guardar);
     });
+
+    /* Un punto más chico en la mitad de cada lado: tocándolo o arrastrándolo
+       nace una esquina nueva ahí. Era la queja de siempre: el potrero tiene una
+       curva que con cuatro esquinas no se sigue, y había que rehacerlo entero.
+       Sólo en los lados que tengan sitio en pantalla (44 px), para que un trazo
+       hecho a dedo —que trae decenas de puntos— no se llene de puntitos. */
+    if (s.vertices.length < 40) {
+      s.vertices.forEach((v, i) => {
+        const w = s.vertices[(i + 1) % s.vertices.length];
+        const a = mapa.latLngToContainerPoint(v), b = mapa.latLngToContainerPoint(w);
+        if (a.distanceTo(b) < 44) return;
+        const medio = [(v[0] + w[0]) / 2, (v[1] + w[1]) / 2];
+        const t = L.circleMarker(medio, {
+          radius: 6, color: s.color, weight: 2, opacity: .8,
+          fillColor: "#11161b", fillOpacity: .2, className: "tirador medio",
+        }).addTo(tiradores);
+        /* Si lo arrastra, la esquina nace en el primer movimiento y sigue al
+           dedo. Si sólo lo toca, nace en la mitad del lado y queda ahí. */
+        let nacido = null;
+        hacerArrastrable(t, (ll) => {
+          if (nacido === null) { nacido = i + 1; s.vertices.splice(nacido, 0, [ll.lat, ll.lng]); }
+          else s.vertices[nacido] = [ll.lat, ll.lng];
+          avisar();
+        }, () => {
+          if (nacido === null) { s.vertices.splice(i + 1, 0, medio); avisar(); }
+          guardar();
+        });
+      });
+    }
   }
 
   /* ¿El punto cae dentro del polígono? (algoritmo del rayo) Sirve para que
@@ -2254,10 +2369,20 @@
     const nom = nombrePropio(turno);
     const quien = nom || `el potrero ${turno + 1}`;
     const Quien = nom || `El potrero ${turno + 1}`;
-    if (marcado(turno)) return `${Quien} ya está. Arrastra sus puntos para corregir.`;
-    return modo === "dedo"
-      ? `Rodea ${quien} con el dedo, sin levantarlo.`
-      : `Toca las esquinas de ${quien}.`;
+    const deQuien = nom ? `de ${nom}` : `del potrero ${turno + 1}`;
+    if (marcado(turno)) {
+      const sigue = proximoSinMarcar(turno + 1);
+      return marcado(sigue)
+        ? `${Quien} ya está. Ya están todos: aprieta Listo.`
+        : `${Quien} ya está. Arrástralo o toca el ${sigue + 1}.`;
+    }
+    /* En computador no hay dedo: la misma acción se nombra como la hace quien
+       la está haciendo. */
+    if (modo === "dedo") {
+      return ESTACTIL ? `Rodea ${quien} con el dedo, sin levantarlo.`
+                      : `Rodea ${quien} arrastrando, sin soltar.`;
+    }
+    return ESTACTIL ? `Toca las esquinas ${deQuien}.` : `Marca las esquinas ${deQuien}.`;
   }
 
   /* El mapa a pantalla completa tapa el formulario y la barra, pero taparlos
@@ -2321,6 +2446,8 @@
   function cambiarModo(nuevo) {
     modo = nuevo;
     limpiarTrazo();
+    const rot = $("#modo-dedo-texto");
+    if (rot) rot.textContent = ESTACTIL ? "Con el dedo" : "Arrastrando";
     $("#modo-dedo").setAttribute("aria-pressed", String(nuevo === "dedo"));
     $("#modo-esquinas").setAttribute("aria-pressed", String(nuevo === "esquinas"));
     ayuda(instruccionBase(), true);
@@ -2345,6 +2472,11 @@
     const empezar = (e) => {
       if (modo !== "dedo" || !enPantallaCompleta) return;
       if (e.target.closest(".leaflet-control") || e.target.classList.contains("tirador")) return;
+      /* El potrero elegido ya está marcado: se está corrigiendo, no dibujando.
+         El arrastre tiene que mover el mapa. Antes empezaba un trazo nuevo y,
+         al soltar, reemplazaba la figura que la persona estaba corrigiendo:
+         perdía todo lo hecho por querer mover el mapa un poco. */
+      if (marcado(turno)) return;
       trazando = true; pix = [puntoDe(e)];
       mapa.dragging.disable();
       quitarTiradores();
@@ -2539,20 +2671,34 @@
     }).addTo(mapa);
 
     mapa.on("click", (e) => {
-      if (enPantallaCompleta && modo === "esquinas") {
-        quitarTiradores();
-        puntos.push([e.latlng.lat, e.latlng.lng]);
-        dibujarTemporal();
-      } else if (enPantallaCompleta && modo === "dedo") {
-        // Un toque suelto (sin arrastrar) sobre un potrero ya marcado lo
-        // selecciona para corregirlo.
-        const s = siembraEn(e.latlng.lat, e.latlng.lng);
-        if (s) {
-          mostrarTiradores(s);
-          ayuda(`${nombrePropio(s.potrero) || "Potrero " + (s.potrero + 1)} · ${nX(s.has)} ha. Arrastra sus puntos para corregir.`,
-            true, null, nombrePropio(s.potrero));
-        } else {
+      const { lat, lng } = e.latlng;
+      if (enPantallaCompleta) {
+        // Con un trazo a medias, cada clic es una esquina más. Lo único que
+        // puede interrumpirlo son los botones, no el mapa.
+        if (modo === "esquinas" && puntos.length) {
+          puntos.push([lat, lng]);
+          dibujarTemporal();
+          return;
+        }
+        /* Tocar una figura ya marcada la elige para corregirla. Vale en los dos
+           modos: antes, en punto por punto, tocar un potrero hecho le ponía
+           encima el primer punto de otro. */
+        const s = siembraEn(lat, lng);
+        if (s) { seleccionar(s.potrero, false); return; }
+        /* Lo que más molestaba: estando en un potrero ya marcado, un clic al
+           lado de un puntito empezaba a dibujar OTRO potrero —el siguiente de
+           la lista— sin avisar. Ahora un clic afuera sólo suelta lo que se
+           estaba corrigiendo, y para dibujar de nuevo hay que decirlo. */
+        if (editando) {
           quitarTiradores();
+          pintarTurnos(); botonesDibujo();
+          ayuda(instruccionBase(), true);
+          return;
+        }
+        if (marcado(turno)) { ayuda(instruccionBase(), true); return; }
+        if (modo === "esquinas") {
+          puntos.push([lat, lng]);
+          dibujarTemporal();
         }
       } else if (!enPantallaCompleta) {
         moverMarcador(e.latlng.lat, e.latlng.lng);
@@ -2568,18 +2714,23 @@
     $("#modo-dedo").addEventListener("click", () => cambiarModo("dedo"));
     $("#modo-esquinas").addEventListener("click", () => cambiarModo("esquinas"));
     $("#btn-cerrar").addEventListener("click", cerrarPotrero);
+    $("#btn-rehacer").addEventListener("click", rehacerPotrero);
     $("#btn-deshacer").addEventListener("click", () => {
       if (puntos.length) { puntos.pop(); dibujarTemporal(); return; }
-      const s = siembras.pop();
-      if (s) {
-        /* Dice cuál se borró: quita el último dibujado, que no siempre es el
-           que la persona tiene seleccionado arriba. */
-        const cual = nombrePropio(s.potrero) || "el potrero " + (s.potrero + 1);
-        mapa.removeLayer(s.capa);
-        quitarTiradores();
-        pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos(); botonesDibujo();
-        ayuda(`Borré ${cual}. ` + instruccionBase(), true);
-      }
+      /* Borra el potrero que la persona tiene elegido arriba. Antes borraba
+         siempre el último dibujado: estaba corrigiendo el 1, apretaba deshacer
+         y le desaparecía el 3. */
+      const propio = siembras.findIndex((x) => x.potrero === turno);
+      const k = propio >= 0 ? propio : siembras.length - 1;
+      if (k < 0) return;
+      const s = siembras[k];
+      siembras.splice(k, 1);
+      const cual = nombrePropio(s.potrero) || "el potrero " + (s.potrero + 1);
+      mapa.removeLayer(s.capa);
+      quitarTiradores();
+      turno = s.potrero;
+      pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos(); botonesDibujo();
+      ayuda(`Borré ${cual}. ` + instruccionBase(), true);
     });
     $("#btn-buscar").addEventListener("click", () => buscarLugar($("#buscar").value));
     $("#buscar").addEventListener("keydown", (e) => {
@@ -3531,7 +3682,9 @@
       $$("#dias button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.dias === dias)));
     }
     llenarComunas((d.campos || {}).pre_region, (d.campos || {}).pre_comuna);
-    if (d.modo) modo = d.modo;
+    /* El modo guardado no se restaura si no calza con el aparato: la misma
+       solicitud empezada en el teléfono se sigue en el computador. */
+    if (d.modo) modo = (d.modo === "dedo" && !ESTACTIL) ? "esquinas" : d.modo;
     cambiarTipo(d.tipo || "persona");
     cambiarEstanque(d.estanque);
     if (d.via) cambiarVia(d.via);
@@ -3553,8 +3706,8 @@
   function repintarGuardadas() {
     if (!guardadas || !mapa) return;
     const d = guardadas; guardadas = null;
-    (d.siembras || []).forEach((s, i) => {
-      const color = COLORES[i % COLORES.length];
+    (d.siembras || []).forEach((s) => {
+      const color = colorDe(s.potrero);
       const capa = L.polygon(s.vertices, { color, weight: 3, fillOpacity: .25, interactive: false }).addTo(mapa);
       siembras.push({ capa, color, has: hectareas(s.vertices), vertices: s.vertices, potrero: s.potrero });
     });
@@ -3872,7 +4025,7 @@
     cambiarVia("mapa");
     if (mapa) {
       marcas.forEach((vertices, i) => {
-        const color = COLORES[i % COLORES.length];
+        const color = colorDe(i);
         const capa = L.polygon(vertices, { color, weight: 3, fillOpacity: .25, interactive: false }).addTo(mapa);
         siembras.push({ capa, color, has: hectareas(vertices), vertices, potrero: i });
       });
