@@ -298,6 +298,11 @@
   }
 
   .pildoras { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Dos opciones que son dos caras de lo mismo: mitades iguales, siempre
+     lado a lado. Con flex, la más larga se llevaba la fila entera y la otra
+     caía debajo, y dejaban de leerse como una sola elección. */
+  .pildoras.par { display: grid; grid-template-columns: 1fr 1fr; }
+  .pildoras.par button { padding: 0 10px; }
   .pildoras button {
     font: inherit; font-size: 1rem; cursor: pointer; min-height: 2.875rem; padding: 0 18px;
     border: 1px solid var(--borde); border-radius: 999px; background: #fff; color: var(--texto);
@@ -467,18 +472,26 @@
   .resultados li small { display: block; color: #8b94a0; font-size: 0.8125rem; }
   .resultados li.aviso { cursor: default; color: #aeb6bf; }
 
-  .total-turnos { flex: none; color: #aeb6bf; white-space: nowrap; letter-spacing: .04em; }
+  .total-turnos {
+    flex: none; color: #aeb6bf; white-space: nowrap; letter-spacing: .06em;
+    font-size: 0.8125rem; text-transform: uppercase;
+  }
   .total-turnos b { color: #fff; }
 
   /* Un solo control de dos caras en vez de dos botones sueltos. */
+  /* Las dos mitades miden lo mismo aunque "Punto por punto" sea más largo
+     que "Con el dedo": si no, la elegida salta de ancho al cambiar y no se
+     lee como un interruptor de dos caras. */
   .segmento {
-    display: flex; flex: none; background: #262d35; border: 1px solid #3a434e;
+    display: grid; grid-template-columns: 1fr 1fr; flex: 1 1 auto; min-width: 0;
+    background: #262d35; border: 1px solid #3a434e;
     border-radius: 999px; padding: 3px;
   }
   .segmento button {
-    font: inherit; font-size: 0.8438rem; min-height: 2.375rem; padding: 0 13px; cursor: pointer;
+    font: inherit; font-size: 0.8438rem; min-height: 2.375rem; padding: 0 8px; cursor: pointer;
     border: 0; border-radius: 999px; background: none; color: #aeb6bf;
-    display: inline-flex; align-items: center; gap: 5px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-width: 0; white-space: nowrap;
   }
   .segmento .ico { font-size: 0.9375rem; line-height: 1; }
   .segmento button[aria-pressed="true"] { background: #fff; color: #11161b; font-weight: 600; }
@@ -486,15 +499,14 @@
   /* Fila de turnos: qué potrero toca marcar y cuáles ya están.
      El verde petróleo señala el seleccionado, igual que en el resto del sitio;
      acá va una versión más clara porque el fondo es oscuro. */
-  .rotulo-turnos {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-    padding: 3px 15px 7px; background: #11161b; flex: none;
-    font-size: 0.8125rem; letter-spacing: .08em; text-transform: uppercase; color: #8b94a0;
+  .turnos-fila {
+    display: flex; align-items: center; gap: 10px;
+    padding: 5px 15px 9px; background: #11161b; flex: none;
   }
-  .rotulo-turnos > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .turnos {
-    display: flex; gap: 6px; padding: 0 12px 10px; background: #11161b;
-    overflow-x: auto; flex: none; -webkit-overflow-scrolling: touch; align-items: center;
+    display: flex; gap: 6px; background: #11161b;
+    overflow-x: auto; flex: 1 1 auto; min-width: 0;
+    -webkit-overflow-scrolling: touch; align-items: center;
   }
   /* Todos los potreros ocupan exactamente lo mismo: un círculo con su número.
      Si el estado agregara un visto adentro, el ancho cambiaría y con diez
@@ -508,13 +520,14 @@
     transition: background var(--paso), border-color var(--paso), color var(--paso);
   }
   /* Marcado */
+  /* El color de cada potrero lo pone el guion; esto es el respaldo por si
+     la figura ya no está. */
   .turnos button[data-estado="listo"] { background: #2f8a68; border-color: #2f8a68; color: #fff; }
   /* En el que se está trabajando */
   .turnos button[data-estado="toca"] {
     background: #fff; border-color: #fff; color: #11161b;
     box-shadow: 0 0 0 3px rgba(47, 138, 104, .95);
   }
-  .turnos { padding-left: 15px; padding-right: 15px; }
 
   /* La instrucción va como banda al borde de arriba del mapa, no como globo
      centrado: se lee de corrido, no tapa donde se dibuja y no pelea con el
@@ -545,6 +558,10 @@
      que se toca en esta pantalla. */
   #mapa .leaflet-control-zoom a {
     width: 2.5rem; height: 2.5rem; line-height: 2.5rem; font-size: 1.375rem;
+    /* Algo translúcido: están siempre encima de la foto y no son lo que la
+       persona vino a hacer. Al 85% el signo queda sobre blanco de todos
+       modos, así que no pierde contraste. */
+    background: rgba(255, 255, 255, .85);
   }
   /* El crédito de Esri se queda —es obligatorio— pero discreto. */
   /* El crédito es obligatorio, pero al 72% de blanco sobre la foto satelital
@@ -553,6 +570,20 @@
   #mapa .leaflet-control-attribution {
     font-size: 0.625rem; background: rgba(255,255,255,.95); padding: 1px 5px;
   }
+  /* Flota sobre el mapa, debajo del zoom. El guion mide dónde termina el
+     zoom y lo deja ahí, porque la banda de instrucciones cambia de alto. */
+  .mapa-flotante {
+    position: absolute; left: 10px; top: var(--alto-zoom, 190px); z-index: 1000;
+    width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(17, 22, 27, .9); border: 1px solid rgba(255, 255, 255, .3);
+    color: #fff; font: inherit; cursor: pointer;
+  }
+  .mapa-flotante svg {
+    width: 20px; height: 20px; fill: none; stroke: currentColor;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  }
+
   .mapa-ayuda {
     margin-top: 10px; font-size: 0.8125rem; color: var(--texto-2);
     background: #f4f6f8; border-radius: 8px; padding: 10px 12px;
@@ -875,7 +906,7 @@
          cuál de los dos casos estaba. Eso es trabajo del formulario. -->
     <div class="eleccion">
       <span class="eleccion-rotulo" id="rot-tipo">El seguro va a nombre de</span>
-      <div class="pildoras" id="tipo-asegurado" role="group" aria-labelledby="rot-tipo">
+      <div class="pildoras par" id="tipo-asegurado" role="group" aria-labelledby="rot-tipo">
         <button type="button" data-tipo="persona" aria-pressed="true">Una persona</button>
         <button type="button" data-tipo="empresa" aria-pressed="false">Una empresa</button>
       </div>
@@ -1006,9 +1037,15 @@
   <section class="seccion paso" data-titulo="Dónde está cada potrero" aria-labelledby="paso-titulo">
     <p class="nota">HDI pide siempre un croquis con la ubicación de la siembra. Elige cómo lo vas a entregar.</p>
 
-    <div class="pildoras" id="via-croquis" style="margin-bottom:16px">
-      <button type="button" data-via="mapa" aria-pressed="true">Lo marco en el mapa</button>
-      <button type="button" data-via="imagen" aria-pressed="false">Ya tengo una imagen</button>
+    <!-- Decían "Lo marco en el mapa" y "Ya tengo una imagen": tan largas que
+         en el teléfono se ponían una encima de la otra y dejaban de leerse
+         como dos caras de la misma elección. Cortas y del mismo ancho. -->
+    <div class="eleccion">
+      <span class="eleccion-rotulo" id="rot-croquis">¿Cómo entregas el croquis?</span>
+      <div class="pildoras par" id="via-croquis" role="group" aria-labelledby="rot-croquis">
+        <button type="button" data-via="mapa" aria-pressed="true">Lo dibujo</button>
+        <button type="button" data-via="imagen" aria-pressed="false">Subo una foto</button>
+      </div>
     </div>
 
     <div id="via-imagen" hidden>
@@ -1024,35 +1061,43 @@
     <div id="via-mapa">
 
     <div id="zona-mapa">
-      <!-- Decía "Volver al formulario" y eso hace dudar: volver suena a
-           salirse sin guardar. Lo que hace es terminar de marcar, y lo
-           marcado queda. Ahora lo dice: un solo botón, el principal, arriba
-           a la derecha, que es donde los teléfonos ponen el "listo". -->
-      <div class="cinta arriba solo-grande">
-        <span class="crece"></span>
+      <!-- El "Listo" tenía una barra entera para él solo: 62 px de mapa
+           gastados en un botón. Va en la misma fila del buscador, y el
+           buscador pierde la palabra "Buscar" a cambio de una lupa. En esta
+           pantalla lo único que importa es el mapa. -->
+      <div class="cinta buscador solo-grande">
+        <input type="search" id="buscar" aria-label="Buscar un lugar en el mapa" placeholder="Buscar comuna, pueblo o dirección"
+               autocomplete="off" enterkeyhint="search">
+        <button type="button" class="btn redondo" id="btn-buscar" aria-label="Buscar" title="Buscar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"/><path d="M15.8 15.8L21 21"/>
+          </svg>
+        </button>
         <button type="button" class="btn principal" id="btn-salir">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg>
           Listo
         </button>
       </div>
 
-      <div class="cinta buscador solo-grande">
-        <input type="search" id="buscar" aria-label="Buscar un lugar en el mapa" placeholder="Buscar comuna, pueblo o dirección"
-               autocomplete="off" enterkeyhint="search">
-        <button type="button" class="btn" id="btn-buscar">Buscar</button>
-      </div>
-
       <ul class="resultados" id="resultados" hidden></ul>
 
-      <div class="rotulo-turnos solo-grande">
-        <span id="rotulo-turnos">Potrero a marcar</span>
+      <!-- El rótulo iba en su propia fila y repetía lo que ya dice la banda
+           de instrucciones, con el texto cortado por la mitad. El total de
+           hectáreas sí sirve, así que se queda, al lado de los números. -->
+      <div class="turnos-fila solo-grande">
+        <div class="turnos" id="turnos"></div>
         <span class="total-turnos" id="total-turnos">sin marcar</span>
       </div>
-      <div class="turnos solo-grande" id="turnos"></div>
 
       <div class="marco-mapa">
         <div id="mapa"></div>
         <p class="pista-flotante" id="pista" hidden></p>
+        <!-- Deshacer es lo que más se aprieta mientras se dibuja, y la mano
+             ya está sobre el mapa: va bajo el zoom, no en la barra de abajo,
+             que así nunca se parte en dos filas. -->
+        <button type="button" class="mapa-flotante" id="btn-deshacer" aria-label="Deshacer" title="Deshacer" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h11a5 5 0 010 10h-6M4 9l4-4M4 9l4 4"/></svg>
+        </button>
       </div>
 
       <div class="cinta abajo solo-grande">
@@ -1069,10 +1114,6 @@
             Punto por punto
           </button>
         </div>
-        <span class="crece"></span>
-        <button type="button" class="btn redondo" id="btn-deshacer" aria-label="Deshacer" title="Deshacer" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h11a5 5 0 010 10h-6M4 9l4-4M4 9l4 4"/></svg>
-        </button>
         <button type="button" class="btn principal" id="btn-cerrar" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg>
           <span id="cerrar-texto">Cerrar potrero</span>
@@ -1799,10 +1840,23 @@
   /* Los controles de zoom de Leaflet se apartan según lo que mida la banda de
      instrucciones, que crece a dos líneas con los textos largos. Se mide sola
      cada vez que cambia, también al girar el teléfono. */
+  /* Debajo del zoom va el deshacer. Como la banda de instrucciones cambia de
+     alto y el zoom baja con ella, se mide dónde termina de verdad en vez de
+     suponerlo. */
+  function acomodarFlotantes() {
+    const zona = $("#zona-mapa"), marco = $(".marco-mapa");
+    const zoom = document.querySelector("#mapa .leaflet-control-zoom");
+    if (!zona || !marco || !zoom) return;
+    const a = zoom.getBoundingClientRect(), b = marco.getBoundingClientRect();
+    if (!a.height) return;
+    zona.style.setProperty("--alto-zoom", Math.round(a.bottom - b.top + 8) + "px");
+  }
+
   if (window.ResizeObserver) {
     new ResizeObserver(([e]) => {
       $("#zona-mapa").style.setProperty("--alto-pista",
         Math.round(e.target.getBoundingClientRect().height) + "px");
+      acomodarFlotantes();
     }).observe($("#pista"));
   }
 
@@ -1844,22 +1898,21 @@
   function pintarTurnos() {
     const cont = $("#turnos");
     if (!cont) return;
-    const n = $$(".potrero").length;
-    const rotulo = $("#rotulo-turnos");
-    if (rotulo) {
-      const faltan = $$(".potrero").filter((p, i) => !marcado(i)).length;
-      rotulo.textContent = !n ? "Potrero a marcar"
-        : faltan ? `Potrero ${turno + 1} de ${n}`
-            + (nombrePropio(turno) ? ` · ${nombrePropio(turno)}` : "")
-        : n === 1 ? "El potrero está marcado"
-        : `Los ${n} potreros están marcados`;
-    }
     cont.innerHTML = "";
     $$(".potrero").forEach((p, i) => {
       const b = document.createElement("button");
       b.type = "button";
       const estado = marcado(i) ? "listo" : (i === turno ? "toca" : "falta");
       b.textContent = String(i + 1);
+      /* El número toma el color con que quedó pintado su potrero en el mapa.
+         Antes todos los marcados salían del mismo verde y no había manera de
+         saber cuál de las figuras de la foto era cuál. */
+      const suya = siembras.find((x) => x.potrero === i);
+      if (estado === "listo" && suya) {
+        b.style.background = suya.color;
+        b.style.borderColor = suya.color;
+        b.style.color = "#11161b";
+      }
       b.title = nombrePotrero(i) + (estado === "listo" ? " · marcado" : " · sin marcar");
       b.setAttribute("aria-label", b.title);
       b.dataset.estado = estado;
@@ -1971,7 +2024,7 @@
 
   function cerrarPotrero() {
     if (puntos.length < 3) {
-      ayuda("Faltan esquinas: un potrero necesita al menos tres.", true);
+      ayuda("Faltan esquinas: se necesitan tres.", true);
       return;
     }
     const color = COLORES[siembras.length % COLORES.length];
@@ -2005,10 +2058,9 @@
     // Aviso si lo marcado no se parece a lo que había anotado a mano.
     let alerta = "";
     if (escritas > 0 && Math.abs(medidas - escritas) / escritas > 0.25) {
-      alerta = ` Ojo: anotaste ${nX(escritas)} ha y lo marcado mide ${nX(medidas)} ha.`
-        + ` Se mantienen las ${nX(escritas)} que declaraste; si querías la otra, cámbiala en la ficha.`;
+      alerta = ` Ojo: escribiste ${nX(escritas)} ha y marcaste ${nX(medidas)}. Valen las ${nX(escritas)}.`;
     } else if (medidas < 0.5) {
-      alerta = " Ojo: quedó muy chico, revisa que hayas rodeado todo el potrero.";
+      alerta = " Ojo: quedó muy chico, revisa el trazo.";
     }
 
     const listo = cualPotrero(indice);
@@ -2017,10 +2069,12 @@
     botonesDibujo();
 
     const faltan = $$(".potrero").filter((p, i) => !marcado(i)).length;
-    ayuda(`Listo el potrero ${listo}.${alerta}` +
-      (faltan ? ` Ahora marca el potrero ${cualPotrero(turno)}.`
-              : " Ya están todos: vuelve al formulario."),
-      true, `${nX(medidas)} ha`);
+    /* "vuelve al formulario" ya no existe como botón: el de salir dice
+       Listo, así que el texto nombra lo que la persona ve. */
+    ayuda(`${listo} listo.${alerta}` +
+      (faltan ? ` Ahora va ${nombrePropio(turno) || "el potrero " + (turno + 1)}.`
+              : " Ya están todos: aprieta Listo."),
+      true, `${nX(medidas)} ha`, listo);
   }
 
   function limpiarTrazo() {
@@ -2047,6 +2101,12 @@
     deshacer.hidden = !marcando && !siembras.length;
     deshacer.title = marcando ? "Quitar el último punto" : "Borrar el último potrero";
     deshacer.setAttribute("aria-label", deshacer.title);
+
+    /* Mientras hay un trazo a medias, el interruptor de cómo dibujar no sirve
+       —nadie cambia de modo con medio potrero hecho— y es lo que hacía que la
+       barra se partiera en dos filas justo cuando más falta hace el mapa. */
+    const seg = $(".cinta.abajo .segmento");
+    if (seg) seg.hidden = !cerrar.hidden;
   }
 
   function dibujarTemporal() {
@@ -2077,7 +2137,7 @@
     const ha = hectareas(puntos);
     // Mientras dibuja, la banda lleva el potrero a la izquierda y la
     // superficie en grande a la derecha.
-    ayuda(`Marcando el potrero ${cualPotrero(turno)}`, true,
+    ayuda(`Marcando ${nombrePropio(turno) || "el potrero " + (turno + 1)}`, true,
       puntos.length < 3 ? null : `${nX(ha)} ha`);
     botonesDibujo();
   }
@@ -2142,7 +2202,8 @@
         s.vertices[i] = [ll.lat, ll.lng];
         s.capa.setLatLngs(s.vertices);
         s.has = hectareas(s.vertices);
-        ayuda(`Corrigiendo el potrero ${cualPotrero(s.potrero)}`, true, `${nX(s.has)} ha`);
+        ayuda(`Corrigiendo ${nombrePropio(s.potrero) || "el potrero " + (s.potrero + 1)}`,
+          true, `${nX(s.has)} ha`, nombrePropio(s.potrero));
       }, () => {
         pintarSiembras(); volcarHectareas(); marcadorTotal();
       });
@@ -2180,14 +2241,17 @@
      al predio están el buscador de arriba y el centrado automático por
      comuna. */
 
+  /* Las instrucciones van cortas: la banda está encima del mapa y cada línea
+     que ocupa es mapa que la persona no ve. Si el potrero tiene nombre, se
+     usa el nombre; si no, "el potrero 2". */
   function instruccionBase() {
-    const quien = `el potrero ${cualPotrero(turno)}`;
-    if (marcado(turno)) {
-      return `Ya marcaste ${quien}. Arrastra sus puntos blancos para corregirlo, o elige otro número arriba.`;
-    }
+    const nom = nombrePropio(turno);
+    const quien = nom || `el potrero ${turno + 1}`;
+    const Quien = nom || `El potrero ${turno + 1}`;
+    if (marcado(turno)) return `${Quien} ya está. Arrastra sus puntos para corregir.`;
     return modo === "dedo"
       ? `Rodea ${quien} con el dedo, sin levantarlo.`
-      : `Toca una por una las esquinas del potrero ${cualPotrero(turno)}.`;
+      : `Toca las esquinas de ${quien}.`;
   }
 
   /* El mapa a pantalla completa tapa el formulario y la barra, pero taparlos
@@ -2301,7 +2365,7 @@
         cerrarPotrero();
       } else if (pix.length > 1) {
         limpiarTrazo(); botonesDibujo();
-        ayuda("El trazo quedó muy corto. Rodea el potrero sin levantar el dedo.", true);
+        ayuda("Trazo muy corto. Rodea sin levantar el dedo.", true);
       } else {
         // Un solo punto es un toque, no un trazo: lo atiende el click del
         // mapa, que sirve para seleccionar un potrero ya marcado.
@@ -2479,7 +2543,8 @@
         const s = siembraEn(e.latlng.lat, e.latlng.lng);
         if (s) {
           mostrarTiradores(s);
-          ayuda(`Potrero ${s.potrero + 1} · ${s.has.toLocaleString("es-CL", { maximumFractionDigits: 2 })} ha. Arrastra los puntos blancos para corregirlo.`, true);
+          ayuda(`${nombrePropio(s.potrero) || "Potrero " + (s.potrero + 1)} · ${nX(s.has)} ha. Arrastra sus puntos para corregir.`,
+            true, null, nombrePropio(s.potrero));
         } else {
           quitarTiradores();
         }
@@ -2501,10 +2566,13 @@
       if (puntos.length) { puntos.pop(); dibujarTemporal(); return; }
       const s = siembras.pop();
       if (s) {
+        /* Dice cuál se borró: quita el último dibujado, que no siempre es el
+           que la persona tiene seleccionado arriba. */
+        const cual = nombrePropio(s.potrero) || "el potrero " + (s.potrero + 1);
         mapa.removeLayer(s.capa);
         quitarTiradores();
         pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos(); botonesDibujo();
-        ayuda("Se borró el último potrero. " + instruccionBase(), true);
+        ayuda(`Borré ${cual}. ` + instruccionBase(), true);
       }
     });
     $("#btn-buscar").addEventListener("click", () => buscarLugar($("#buscar").value));
