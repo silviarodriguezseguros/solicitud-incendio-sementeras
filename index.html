@@ -147,12 +147,15 @@
   @media (min-width: 860px) { .pasos { margin: 16px -38px 0; padding: 10px 38px 12px; } }
 
   .pasos-riel { position: relative; }
-  /* En una pantalla ancha, siete círculos repartidos en 745 px quedan solos,
-     unidos por rayas larguísimas. La fila tiene un ancho propio. */
-  /* El ancho de la fila vive en una variable porque el título de abajo se
-     alinea con el primer círculo, y para eso necesita saber cuánto mide. */
+  /* La fila ocupa el ancho de la hoja, en el teléfono y en el computador.
+     Estuvo recortada a 520 px en pantalla ancha, por miedo a que siete
+     círculos chicos quedaran perdidos; lo que se veía en cambio era la fila
+     apretada a la izquierda y un tercio de la barra vacío a la derecha, que
+     es peor: parece que faltara algo. Repartidos de lado a lado, la raya
+     entre círculo y círculo mide 75 px, que es lo mismo que mide en un
+     teléfono. El ancho sigue en una variable porque el título de abajo se
+     alinea con el primer círculo y necesita saber cuánto mide la fila. */
   .pasos-riel { max-width: var(--pasos-riel, 100%); }
-  @media (min-width: 860px) { .pasos { --pasos-riel: 520px; } }
   /* La línea va de centro a centro del primer y el último círculo: media
      celda por lado. Las celdas son iguales, así que media celda es 50%/n. */
   .pasos-riel::before, .pasos-avance {
@@ -289,6 +292,34 @@
     outline-offset: 2px;
   }
   input.malo, select.malo { border-color: var(--alerta); background: #fdf1f0; }
+
+  /* Un trozo fijo pegado al campo —el +56 9 del teléfono—. El borde, el
+     fondo y el anillo de foco pasan a ser de la caja entera, y el campo de
+     adentro se queda sin ninguno de los tres: si no, se verían dos cajas,
+     una dentro de la otra. */
+  .con-prefijo {
+    display: flex; align-items: stretch; min-width: 0;
+    background: var(--campo); border: 1px solid var(--borde); border-radius: 8px;
+    /* El alto lo manda la caja, el mismo que el del RUT que va al lado: si lo
+       mandara el campo de adentro, la caja sumaría además sus dos bordes y
+       quedaba un píxel más alta que su vecina. */
+    min-height: 2.875rem;
+  }
+  .con-prefijo .prefijo {
+    display: flex; align-items: center; flex: none;
+    padding: 0 9px 0 10px; font-size: 1rem; color: var(--texto-2);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    border-right: 1px solid var(--borde);
+  }
+  .con-prefijo input { border: 0; border-radius: 0 8px 8px 0; background: none; min-width: 0; min-height: 0; }
+  .con-prefijo input:focus { background: none; box-shadow: none; }
+  .con-prefijo:focus-within {
+    background: var(--campo-foco); border-color: var(--foco);
+    box-shadow: 0 0 0 3px rgba(45,99,200,.16);
+  }
+  /* Por dentro, para que el contorno del teclado no se monte sobre el +56 9. */
+  .con-prefijo input:focus-visible { outline-offset: -2px; }
+  .con-prefijo:has(input.malo) { border-color: var(--alerta); }
 
   /* Una pregunta aparte dentro de un paso: lleva raya y título propios para
      que no se lea como continuación de la anterior. El título se distingue
@@ -1097,8 +1128,16 @@
         <input type="text" id="ase_amat" maxlength="50" autocomplete="additional-name"></label>
       <label class="celda"><span id="et-rut">RUT</span>
         <input type="text" id="ase_rut" inputmode="text" placeholder="12.345.678-9" required></label>
+      <!-- El +56 9 no se escribe: lo mismo en los 20 millones de teléfonos
+           del país, y escribirlo a mano son cinco toques más y cinco formas
+           distintas de equivocarse (+569, 56 9, 09, sin el 9). Va impreso al
+           principio del campo y quedan sólo los ocho números que cambian. -->
       <label class="celda"><span>Teléfono</span>
-        <input type="tel" id="ase_fono" inputmode="tel" autocomplete="tel" placeholder="+56 9 ..."></label>
+        <span class="con-prefijo">
+          <span class="prefijo">+56 9</span>
+          <input type="tel" id="ase_fono" inputmode="numeric" autocomplete="tel-national"
+                 maxlength="9" placeholder="1234 5678">
+        </span></label>
       <label class="celda ancho"><span>Correo electrónico <span class="pista">— acá le llega su copia</span></span>
         <input type="email" id="ase_mail" inputmode="email" autocomplete="email" required></label>
       <label class="celda ancho"><span>Dirección comercial</span>
@@ -3522,7 +3561,7 @@
       sitio: "",                 // campo trampa: una persona nunca lo llena
       idEnvio,
       asegurado: nombreCompleto(), rut: V("ase_rut"),
-      correo: V("ase_mail"), telefono: V("ase_fono"),
+      correo: V("ase_mail"), telefono: fonoCompleto(),
       // Tal como los pide el cotizador de HDI, para pegar sin retocar nada
       portal: {
         rut: rutPortal(),
@@ -3577,9 +3616,15 @@
     [V("ase_nombre"), V("ase_apat"), V("ase_amat")].filter(Boolean).join(" ");
   const conNumero = (...partes) => partes.filter(Boolean).join(" ");
   const rutPortal = () => V("ase_rut").replace(/[.\s]/g, "").toUpperCase();
+  /* El +56 9 vive en la página, no en el campo: al leer el teléfono hay que
+     volver a juntarlos. Vacío es vacío, no "+56 9" solo. */
+  const fonoCompleto = () => {
+    const d = V("ase_fono").replace(/\D/g, "");
+    return d ? "+56 9 " + formatoFono(d) : "";
+  };
   const fonoPortal = () => {
-    const d = V("ase_fono").replace(/\D/g, "").replace(/^56/, "");
-    return d.slice(-9);
+    const d = V("ase_fono").replace(/\D/g, "");
+    return d ? ("9" + d).slice(-9) : "";
   };
   const oRaya = (s) => (String(s || "").trim() ? esc(s) : "—");
 
@@ -3669,7 +3714,7 @@
         <tr><td class="et">Dirección comercial</td><td class="v">${oRaya(conNumero(V("ase_dir"), V("ase_num"), V("ase_depto")))}</td>
             <td class="et">Comuna</td><td class="v">${oRaya(V("ase_comuna"))}</td></tr>
         <tr><td class="et">E-mail</td><td class="v">${oRaya(V("ase_mail"))}</td>
-            <td class="et">Teléfono</td><td class="v">${oRaya(V("ase_fono"))}</td></tr>
+            <td class="et">Teléfono</td><td class="v">${oRaya(fonoCompleto())}</td></tr>
       </table>
 
       <table class="bloque">${COLS}
@@ -4127,6 +4172,33 @@
     }
   }
 
+  /* ---------- El teléfono, mientras se escribe ----------
+     Quedan los ocho números que siguen al +56 9, partidos en 4 y 4, que es
+     como se dictan por teléfono en Chile. Si alguien pega el número entero
+     —del contacto, de un WhatsApp— se le quitan el 56 y el 9 de adelante en
+     vez de rechazárselo. */
+  function formatoFono(v) {
+    let d = String(v || "").replace(/\D/g, "");
+    /* Si pegó el número entero se le van quitando de adelante el 56, el 0 y
+       el 9 mientras sobren números: así entran +56 9 1234 5678, 56912345678,
+       09 1234 5678 y 9 1234 5678, que es como los tiene la gente guardados. */
+    for (let i = 0; i < 3 && d.length > 8; i++) {
+      const corto = d.replace(/^(56|0|9)/, "");
+      if (corto === d) break;
+      d = corto;
+    }
+    d = d.slice(0, 8);
+    return d.length > 4 ? d.slice(0, 4) + " " + d.slice(4) : d;
+  }
+  $("#ase_fono").addEventListener("input", (e) => {
+    const alFinal = e.target.selectionStart === e.target.value.length;
+    e.target.value = formatoFono(e.target.value);
+    if (alFinal) {
+      const n = e.target.value.length;
+      try { e.target.setSelectionRange(n, n); } catch { /* da igual */ }
+    }
+  });
+
   /* ================= GUARDAR LO ESCRITO =================
      Un agricultor llena esto en el campo, con mala señal y el teléfono
      apagándose. Si cierra la página y pierde todo, no vuelve a empezar.
@@ -4183,6 +4255,9 @@
       if (!e) return;
       if (e.type === "checkbox") e.checked = !!v; else e.value = v;
     });
+    /* Un borrador de antes trae el teléfono entero escrito a mano, cuando el
+       +56 9 todavía se tecleaba: se deja sólo lo que ahora va en el campo. */
+    $("#ase_fono").value = formatoFono($("#ase_fono").value);
 
     if (typeof d.paso === "number") paso = d.paso;
     if (typeof d.maxPaso === "number") maxPaso = Math.max(d.maxPaso, paso);
@@ -4476,7 +4551,7 @@
     poner("ase_apat", "Pérez");
     poner("ase_amat", "Soto");
     poner("ase_rut", "11.111.111-1");
-    poner("ase_fono", "+56 9 1234 5678");
+    poner("ase_fono", "1234 5678");
     poner("ase_mail", "prueba@ejemplo.cl");
     poner("ase_dir", "Camino a Pinto");
     poner("ase_num", "450");
