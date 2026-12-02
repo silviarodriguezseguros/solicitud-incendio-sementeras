@@ -720,15 +720,17 @@
   }
   .mapa-ayuda.activa { background: var(--aviso); color: var(--texto); border: 1px solid #e6d79a; }
   .siembras { margin-top: 12px; display: grid; gap: 8px; }
+  /* En columnas y no en fila libre: así los nombres de todas las filas
+     empiezan en el mismo punto y las hectáreas terminan en el mismo punto.
+     Con flex cada fila se acomodaba sola y quedaban corridas entre sí. */
   .siembra {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; font-size: 0.875rem;
+    display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto;
+    align-items: center; gap: 10px;
+    border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; font-size: 0.875rem;
   }
-  .siembra .punto { width: 12px; height: 12px; border-radius: 3px; flex: none; }
-  .siembra .has { font-weight: 700; }
-  /* 16 px clavados: bajo eso, Safari acerca la página al tocar el campo y el
-     teléfono queda con media pantalla fuera de cuadro. */
-  .siembra select { min-height: 2.375rem; font-size: 1rem; flex: 1 1 150px; min-width: 0; }
+  .siembra .punto { width: 12px; height: 12px; border-radius: 3px; }
+  .siembra .cual { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .siembra .has { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* Medía 46 × 21: el borrado de un dibujo hecho a dedo, en un objetivo más
      bajo que el mínimo. Ahora ocupa el alto de la fila, como el del potrero. */
   .siembra .quitar { font: inherit; font-size: 0.8125rem; background: none; border: 0;
@@ -2326,22 +2328,26 @@
     ponerCoordenadas(lat, lon);
   }
 
+  /* Cada figura PERTENECE al potrero que estaba elegido cuando se dibujó: no
+     hay nada que decidir acá. Hubo una lista desplegable para cambiarlo, de
+     cuando el mapa no sabía a quién correspondía cada trazo; lo único que
+     podía hacer ya era dar vuelta dos potreros sin que nadie lo notara, y
+     eso cambia qué hectáreas van con qué cultivo. Si quedó en el potrero
+     equivocado, se elige el correcto en el mapa y se dibuja de nuevo.
+     Esta lista ahora sólo muestra y deja borrar. */
   function pintarSiembras() {
     const cont = $("#siembras");
     cont.innerHTML = "";
     siembras.forEach((s, i) => {
       const d = document.createElement("div");
       d.className = "siembra";
-      const opciones = $$(".potrero").map((p, j) =>
-        `<option value="${j}">Potrero ${j + 1}${p.querySelector(".p-nombre").value ? " · " + p.querySelector(".p-nombre").value : ""}</option>`).join("");
+      const propio = ($$(".potrero")[s.potrero] || {}).querySelector
+        ? $$(".potrero")[s.potrero].querySelector(".p-nombre").value.trim() : "";
       d.innerHTML = `
         <span class="punto" style="background:${s.color}"></span>
+        <span class="cual">Potrero ${s.potrero + 1}${propio ? " · " + esc(propio) : ""}</span>
         <span class="has">${s.has.toLocaleString("es-CL", { maximumFractionDigits: 2 })} ha</span>
-        <select aria-label="A qué potrero corresponde">${opciones}</select>
         <button type="button" class="quitar">Quitar</button>`;
-      const sel = d.querySelector("select");
-      sel.value = String(Math.min(s.potrero, $$(".potrero").length - 1));
-      sel.addEventListener("change", () => { s.potrero = +sel.value; volcarHectareas(); });
       /* Borrar una marca del mapa es borrar un dibujo hecho con el dedo,
          vértice por vértice. Se pregunta antes, igual que con el potrero. */
       d.querySelector(".quitar").addEventListener("click", () => {
