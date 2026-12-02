@@ -1857,6 +1857,18 @@
      el croquis sin que la persona tenga que ir a Google Maps. */
 
   const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+
+  /* La foto satelital sola no trae un solo nombre: ni caminos, ni pueblos, ni
+     rutas. Para ubicar un fundo hay que reconocer la forma de los cerros, y
+     eso es adivinar. Encima van las dos capas de referencia de Esri, que son
+     transparentes y se dibujan sobre la foto: una trae los caminos con su
+     nombre y la otra los pueblos y los límites. Es la misma combinación que
+     usa el mapa «Imagery with Labels» de Esri: mismo servidor que la foto,
+     sin cuenta ni clave, y si no cargan la foto se ve igual. */
+  const ROTULOS = [
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+  ];
   /* Un color por potrero. Eran seis y con siete el 7 volvía a salir amarillo
      como el 1: dos figuras del mismo color en la foto y no se sabe cuál es
      cuál. Diez alcanzan para cualquier predio. Todos dan 5:1 o más con el
@@ -2729,8 +2741,12 @@
     mapa = L.map("mapa", { center: CHILLAN, zoom: 13, zoomControl: true });
     L.tileLayer(TILES, {
       maxZoom: 19, crossOrigin: "anonymous",
-      attribution: "Imágenes: Esri, Maxar, Earthstar Geographics",
+      attribution: "Esri, Maxar, Earthstar Geographics, HERE, Garmin",
     }).addTo(mapa);
+    /* Se agregan después de la foto: Leaflet las apila en ese orden y quedan
+       encima. Los potreros se dibujan en otra capa, más arriba todavía, así
+       que ningún nombre tapa una figura. */
+    ROTULOS.forEach((u) => L.tileLayer(u, { maxZoom: 19, crossOrigin: "anonymous" }).addTo(mapa));
 
     mapa.on("click", (e) => {
       const { lat, lng } = e.latlng;
@@ -2874,8 +2890,10 @@
         for (let ty = ty0; ty <= ty1; ty++)
           tejas.push({ tx, ty });
 
-      const imgs = await Promise.all(tejas.map((t) =>
-        cargarTeja(TILES.replace("{z}", z).replace("{x}", t.tx).replace("{y}", t.ty))));
+      const bajarCapa = (url) => Promise.all(tejas.map((t) =>
+        cargarTeja(url.replace("{z}", z).replace("{x}", t.tx).replace("{y}", t.ty))));
+
+      const imgs = await bajarCapa(TILES);
 
       let fallaron = 0;
       tejas.forEach((t, i) => {
@@ -2883,6 +2901,18 @@
         g.drawImage(imgs[i], t.tx * 256 - x0, t.ty * 256 - y0, 256, 256);
       });
       if (fallaron === tejas.length) throw new Error("no se pudieron bajar las imágenes del mapa");
+
+      /* Los mismos nombres de calles y pueblos que ve quien marca. Quien mira
+         el croquis en la compañía no conoce el campo: sin un nombre al lado,
+         el dibujo es una mancha en una foto. Van una capa a la vez para no
+         pedir sesenta imágenes de golpe, y si no llegan, el croquis sale
+         igual: son un agregado, no el croquis. */
+      for (const u of ROTULOS) {
+        const capa = await bajarCapa(u);
+        tejas.forEach((t, i) => {
+          if (capa[i]) g.drawImage(capa[i], t.tx * 256 - x0, t.ty * 256 - y0, 256, 256);
+        });
+      }
 
       // Polígonos
       const aLienzo = (lat, lon) => {
