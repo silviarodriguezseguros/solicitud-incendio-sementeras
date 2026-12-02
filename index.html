@@ -430,6 +430,31 @@
     font-size: 12.5px; font-weight: 400; color: var(--texto-2);
   }
 
+  /* ---------- Repaso antes de firmar ---------- */
+  .repaso {
+    border: 1px solid var(--borde); border-radius: 10px;
+    margin: 0 0 16px; overflow: hidden;
+  }
+  .repaso .fila {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 11px 14px; border-bottom: 1px solid var(--borde);
+  }
+  .repaso .fila:last-child { border-bottom: 0; }
+  .repaso .fila > div { flex: 1 1 auto; min-width: 0; }
+  .repaso .et {
+    display: block; font-size: 13px; color: var(--texto-2); margin-bottom: 1px;
+  }
+  .repaso .v { font-size: 15px; color: var(--texto); }
+  .repaso .v b { font-weight: 600; }
+  .repaso .cambiar {
+    flex: none; align-self: center;
+    font: inherit; font-size: 14px; background: none; border: 0;
+    color: var(--foco); text-decoration: underline; cursor: pointer;
+    padding: 11px 2px; min-height: 44px;
+  }
+  .repaso .plata { background: var(--campo); }
+  .repaso .plata .v { font-size: 17px; font-weight: 700; }
+
   /* ---------- Firma ---------- */
   .firma-caja { border: 1px solid var(--regla); border-radius: 10px; background: #fff; }
   canvas { display: block; width: 100%; height: 170px; touch-action: none; border-radius: 10px; }
@@ -849,7 +874,11 @@
   <!-- 8 -->
   <section class="seccion paso">
     <h2>Firma</h2>
-    <p class="nota">Firma con el dedo sobre el recuadro.</p>
+    <!-- El resumen estaba sólo en el aviso de éxito, o sea después de enviar,
+         cuando ya no se puede corregir nada. Acá se lee antes de firmar, que
+         es cuando una persona quiere saber qué está firmando. -->
+    <div class="repaso" id="repaso"></div>
+    <p class="nota">Si está todo bien, firma con el dedo sobre el recuadro.</p>
     <div class="firma-caja">
       <canvas id="firma"></canvas>
       <div class="firma-pie"><span id="firma-estado">Sin firmar</span><button type="button" id="borrar-firma">Borrar y firmar de nuevo</button></div>
@@ -2893,6 +2922,38 @@
   }
   $("#hay-beneficiario").addEventListener("change", () => { sincronizarBeneficiario(); guardar(); });
 
+  /* Se arma cada vez que se entra al último paso, no una sola vez: si la
+     persona vuelve atrás a corregir algo, al volver tiene que ver lo corregido. */
+  function pintarRepaso() {
+    const caja = $("#repaso");
+    if (!caja) return;
+    const ps = datosPotreros();
+    const total = ps.reduce((a, p) => a + p.monto, 0);
+    const g = grupoComuna();
+    const pr = (g && dias && total) ? primaDetalle(ps.map((p) => p.monto), g) : null;
+    const siembras = ps.length
+      ? ps.map((p) => `${esc(p.nombre)} · ${esc(p.cultivo)} · ${nX(p.has)} ha`).join("<br>")
+      : "<b>Falta</b>";
+    const fila = (et, valor, paso, clase) => `
+      <div class="fila ${clase || ""}">
+        <div><span class="et">${et}</span><span class="v">${valor}</span></div>
+        ${paso === null ? "" : `<button type="button" class="cambiar" data-paso="${paso}">Cambiar</button>`}
+      </div>`;
+    caja.innerHTML =
+      fila("Quién se asegura",
+        `<b>${esc(nombreCompleto()) || "Falta"}</b><br>${esc(V("ase_rut")) || "Falta el RUT"}`, 0)
+      + fila("El predio",
+        `<b>${esc(V("pre_nombre")) || "Falta"}</b><br>${esc(V("pre_comuna"))}`, 1)
+      + fila("Vigencia",
+        `${esc(V("vig_desde") ? fechaBonita(V("vig_desde")) : "Falta la fecha")}`
+        + `${V("vig_hasta") ? " al " + esc(V("vig_hasta")) : ""} · ${dias || "—"} días`, 2)
+      + fila("Lo que se siembra", siembras, 3)
+      + fila("Monto asegurado", `<b>${uf(total)}</b>`, null, "plata")
+      + (pr ? fila("Prima estimada", `<b>${uf(pr.bruta)}</b> con IVA`, null, "plata") : "");
+    caja.querySelectorAll(".cambiar").forEach((b) =>
+      b.addEventListener("click", () => irAPaso(+b.dataset.paso)));
+  }
+
   function pintarPasos() {
     pasos.forEach((s, i) => { s.hidden = i !== paso; });
     const ultimo = paso === pasos.length - 1;
@@ -2906,7 +2967,7 @@
     $("#btn-enviar").hidden = !ultimo;
     // Al entrar al paso de la firma hay que medir el recuadro: pudo haber
     // cambiado el tamaño de la pantalla mientras estaba escondido.
-    if (pasos[paso].contains(lienzo)) medirLienzo();
+    if (pasos[paso].contains(lienzo)) { pintarRepaso(); medirLienzo(); }
     /* Y al entrar al del mapa hay que avisarle a Leaflet. Dibuja las baldosas
        para el tamaño que tenía su caja cuando arrancó, y ahora arranca
        escondida: sin este aviso queda media foto gris. */
