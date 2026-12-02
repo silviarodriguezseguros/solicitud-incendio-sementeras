@@ -225,6 +225,12 @@
     margin: 9px 0 0; letter-spacing: -.01em;
   }
   .seccion > .nota { margin: 0 0 12px; font-size: 0.9062rem; color: var(--texto-2); }
+  /* Regla de lectura: entre 45 y 75 caracteres por línea. En un computador
+     la hoja mide 740 px y un párrafo a 13 px llegaba a 114 caracteres: al
+     volver del final de una línea al principio de la siguiente, el ojo se
+     pierde. En el teléfono no cambia nada, porque ahí ya son 45 a 60. */
+  .nota, .seccion > p, .info-seguro p { max-width: 62ch; }
+
   .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 10px; }
   .campos.tres { grid-template-columns: 1fr 1fr 1fr; }
   @media (max-width: 640px) { .campos, .campos.tres { grid-template-columns: 1fr; } }
@@ -326,6 +332,13 @@
   .potrero .campos.tres > .celda { grid-column: span 2; }
   /* Nombre y cultivo comparten la primera fila. */
   .potrero .campos.tres > .celda.media { grid-column: span 3; }
+  /* En un teléfono angosto, hectáreas, rinde y precio en tres columnas dejan
+     81 px por campo y los rótulos «Rinde qq/ha» y «Precio UF/qq» se parten en
+     dos líneas. Desde 360 px para abajo se reparten de a dos, con el precio
+     —que se llena solo— ocupando la fila siguiente. */
+  @media (max-width: 359px) {
+    .potrero .campos.tres > .celda { grid-column: span 3; }
+  }
   .potrero .campos.tres input, .potrero .campos.tres select { min-height: 2.625rem; }
   /* Sin nowrap: con la letra del teléfono al 200%, "Precio UF/qq" medía
      147 px en una columna de 100 y empujaba la página fuera de la pantalla.
@@ -1062,15 +1075,15 @@
       <label class="celda solo-persona"><span>Apellido paterno</span>
         <input type="text" id="ase_apat" maxlength="50" autocomplete="family-name"></label>
       <label class="celda solo-persona"><span>Apellido materno</span>
-        <input type="text" id="ase_amat" maxlength="50"></label>
+        <input type="text" id="ase_amat" maxlength="50" autocomplete="additional-name"></label>
       <label class="celda"><span id="et-rut">RUT</span>
         <input type="text" id="ase_rut" inputmode="text" placeholder="12.345.678-9" required></label>
       <label class="celda"><span>Teléfono</span>
-        <input type="tel" id="ase_fono" inputmode="tel" placeholder="+56 9 ..."></label>
+        <input type="tel" id="ase_fono" inputmode="tel" autocomplete="tel" placeholder="+56 9 ..."></label>
       <label class="celda ancho"><span>Correo electrónico <span class="pista">— acá le llega su copia</span></span>
         <input type="email" id="ase_mail" inputmode="email" autocomplete="email" required></label>
       <label class="celda ancho"><span>Dirección comercial</span>
-        <input type="text" id="ase_dir" maxlength="100"></label>
+        <input type="text" id="ase_dir" maxlength="100" autocomplete="street-address"></label>
       <label class="celda"><span>N° <span class="pista">— o s/n</span></span>
         <input type="text" id="ase_num" maxlength="10" placeholder="s/n"></label>
       <label class="celda"><span>Depto., casa u otro</span>
