@@ -138,7 +138,10 @@
   .pasos-riel { position: relative; }
   /* En una pantalla ancha, siete círculos repartidos en 745 px quedan solos,
      unidos por rayas larguísimas. La fila tiene un ancho propio. */
-  @media (min-width: 860px) { .pasos-riel { max-width: 520px; } }
+  /* El ancho de la fila vive en una variable porque el título de abajo se
+     alinea con el primer círculo, y para eso necesita saber cuánto mide. */
+  .pasos-riel { max-width: var(--pasos-riel, 100%); }
+  @media (min-width: 860px) { .pasos { --pasos-riel: 520px; } }
   /* La línea va de centro a centro del primer y el último círculo: media
      celda por lado. Las celdas son iguales, así que media celda es 50%/n. */
   .pasos-riel::before, .pasos-avance {
@@ -213,6 +216,8 @@
   /* Un visto en un círculo no dice por sí solo que ese círculo se pueda
      tocar. Esto lo dice una vez, la primera vez que hay un paso hecho, y se
      va para siempre en cuanto la persona toca uno o llega al tercer paso. */
+  /* Igual que el título: la pista cuelga del mismo borde. */
+  .pasos-pista { padding-left: calc((var(--pasos-riel, 100%) / var(--pasos-n) - var(--pasos-d)) / 2); }
   .pasos-pista {
     margin: 5px 0 0; font-size: 0.8125rem; color: var(--texto-2);
   }
@@ -223,6 +228,11 @@
        20 es exactamente un paso de 1,25 y el título por fin pesa. */
     font-size: 1.25rem; font-weight: 700; line-height: 1.25;
     margin: 9px 0 0; letter-spacing: -.01em;
+    /* Empieza donde empieza el círculo del 1, no en el margen de la hoja: los
+       dos están uno encima del otro y 10 px de diferencia se ven. La cuenta
+       es la mitad de lo que le sobra a la primera columna después del
+       círculo, y sale sola de cuántos pasos hay y cuánto mide el círculo. */
+    padding-left: calc((var(--pasos-riel, 100%) / var(--pasos-n) - var(--pasos-d)) / 2);
   }
   .seccion > .nota { margin: 0 0 12px; font-size: 0.9062rem; color: var(--texto-2); }
   /* Regla de lectura: entre 45 y 75 caracteres por línea. En un computador
@@ -406,7 +416,11 @@
 
   /* ---------- Mapa ---------- */
   #zona-mapa { position: relative; }
-  .marco-mapa { position: relative; }
+  /* z-index: 0 crea una caja propia para el mapa. Sin eso, los paneles de
+     Leaflet (que van en 400 y 800) competían de igual a igual con la barra de
+     pasos (20) y la tapaban al desplazarse: con cuatro o cinco potreros, la
+     página es larga y el mapa le pasaba por encima al encabezado pegado. */
+  .marco-mapa { position: relative; z-index: 0; }
   #zona-mapa.completa .marco-mapa { flex: 1 1 auto; min-height: 0; display: flex; }
   #mapa { height: 300px; border-radius: 12px; border: 1px solid var(--regla); background: #dfe3e8; }
   #mapa.dibujando { cursor: crosshair; }
