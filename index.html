@@ -2857,7 +2857,20 @@
     $("#zona-mapa").classList.add("completa");
     document.body.style.overflow = "hidden";
     inertizarFondo(true);
-    setTimeout(() => { mapa.invalidateSize(); marcadorTotal(); botonesDibujo(); }, 60);
+    setTimeout(() => {
+      mapa.invalidateSize();
+      /* Al abrir se ve TODO lo marcado. El mapa chico mide 300 px de alto y
+         encuadra para ese tamaño; al pasar a pantalla completa el encuadre se
+         queda como estaba y la persona entraba mirando un pedazo. Peor aún
+         cuando lo marcado se restauró con la página escondida: ahí el mapa
+         medía cero y el encuadre salía cualquier cosa. */
+      if (siembras.length) {
+        const todos = siembras.flatMap((x) => x.vertices);
+        mapa.fitBounds(L.polygon(todos).getBounds(), { padding: [45, 45], maxZoom: ZOOM_TOPE });
+      }
+      marcadorTotal();
+      botonesDibujo();
+    }, 60);
     pintarTurnos();
     ayuda(instruccionBase(), true);
     centrarEnElPredio();
@@ -4484,9 +4497,17 @@
     poner("vig_desde", f.toISOString().slice(0, 10));
     $('#dias button[data-dias="60"]').click();
 
+    /* Cinco y no dos: con dos no se ve qué pasa cuando la fila de números se
+       llena, ni cómo queda el croquis con varias figuras, ni la tabla del PDF
+       con varias filas. Cinco es lo que trae un predio mediano de verdad.
+       Los cultivos son cinco distintos a propósito, para que se note que cada
+       uno tiene su precio por quintal. */
     const EJEMPLOS = [
       { nombre: "El Llano", cultivo: "Trigo", has: "12,5", rinde: "70" },
       { nombre: "La Vega", cultivo: "Avena", has: "8", rinde: "60" },
+      { nombre: "El Robledal", cultivo: "Cebada", has: "9,5", rinde: "55" },
+      { nombre: "Los Maitenes", cultivo: "Trigo semilla certificada", has: "15", rinde: "80" },
+      { nombre: "La Quebrada", cultivo: "Raps", has: "19", rinde: "40" },
     ];
     while ($$(".potrero").length > EJEMPLOS.length) $$(".potrero").pop().remove();
     while ($$(".potrero").length < EJEMPLOS.length) agregarPotrero();
@@ -4514,13 +4535,23 @@
     firmado = true;
     $("#firma-estado").textContent = "Firmado";
 
-    // Dos potreros marcados alrededor de Coihueco, uno por ficha.
+    // Cinco potreros marcados alrededor de Coihueco, uno por ficha.
     const CENTRO = [-36.627664, -71.841567];
     const cuadro = (dLat, dLon, alto, ancho) => {
       const la = CENTRO[0] + dLat, lo = CENTRO[1] + dLon;
       return [[la, lo], [la, lo + ancho], [la - alto, lo + ancho], [la - alto, lo]];
     };
-    const marcas = [cuadro(.0016, -.0042, .0031, .0039), cuadro(.0016, .0006, .0025, .0031)];
+    /* Dos hileras que no se pisan, con un camino de por medio: arriba tres
+       potreros y abajo dos más anchos. Entre todas ocupan unos 1.100 por 780
+       metros, que es lo que entra en una foto de croquis sin alejarse tanto
+       que no se distinga nada. */
+    const marcas = [
+      cuadro(.0048, -.0060, .0031, .0039),   // El Llano      ~12 ha
+      cuadro(.0048, -.0012, .0025, .0031),   // La Vega       ~7,7 ha
+      cuadro(.0048,  .0030, .0028, .0034),   // El Robledal   ~9,4 ha
+      cuadro(.0008, -.0060, .0030, .0050),   // Los Maitenes  ~14,9 ha
+      cuadro(.0008,  .0000, .0030, .0064),   // La Quebrada   ~19 ha
+    ];
     siembras.forEach((s) => { if (mapa) mapa.removeLayer(s.capa); });
     siembras.length = 0;
     cambiarVia("mapa");
