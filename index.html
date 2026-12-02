@@ -993,6 +993,16 @@
   }
   const primaBruta = (montos, g) => primaDetalle(montos, g).bruta;
 
+  /* En Chile el decimal se escribe con coma. Los tres campos de números eran
+     type="number", que sólo entiende el punto: al escribir "25,5" el navegador
+     se comía la coma, guardaba "255" y no avisaba de nada. El monto asegurado
+     salía diez veces más alto y eso viajaba al PDF y a HDI. Ahora son campos de
+     texto con teclado numérico y acá se lee lo que haya, con coma o con punto. */
+  const num = (v) => parseFloat(String(v == null ? "" : v).replace(",", ".")) || 0;
+  /* Y al revés: lo que el formulario escribe en esos campos va con coma, que es
+     como lo escribiría la persona. */
+  const conComa = (v) => String(v).replace(".", ",");
+
   const sinTilde = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
   const uf = (n) => "UF " + n.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const nX = (n) => n.toLocaleString("es-CL", { maximumFractionDigits: 1 });
@@ -1014,11 +1024,11 @@
           <input type="text" class="p-cultivo" list="cultivos" autocomplete="off"
                  placeholder="Trigo, avena, cebada…"></label>
         <label class="celda"><span>Hectáreas</span>
-          <input type="number" class="p-has" inputmode="decimal" min="0" step="0.01"></label>
+          <input type="text" class="p-has" inputmode="decimal" autocomplete="off"></label>
         <label class="celda"><span>Rinde qq/ha</span>
-          <input type="number" class="p-rinde" inputmode="decimal" min="0" step="0.1"></label>
+          <input type="text" class="p-rinde" inputmode="decimal" autocomplete="off"></label>
         <label class="celda"><span>Precio UF/qq</span>
-          <input type="number" class="p-precio" inputmode="decimal" min="0" step="0.01"></label>
+          <input type="text" class="p-precio" inputmode="decimal" autocomplete="off"></label>
         <p class="rango p-rango"></p>
       </div>
       <div class="monto"><span>Monto de este potrero</span><b class="p-monto">UF 0,00</b></div>`;
@@ -1065,7 +1075,7 @@
     const alCambiarCultivo = () => {
       const c = reconocerCultivo(cultivo.value);
       if (c) {
-        if (precio.dataset.aMano !== "si") precio.value = c.p;
+        if (precio.dataset.aMano !== "si") precio.value = conComa(c.p);
         const r = c.rango.includes(" a ")
           ? "entre " + c.rango.replace(" a ", " y ")
           : "de " + c.rango;
@@ -1079,6 +1089,17 @@
     };
     cultivo.addEventListener("input", alCambiarCultivo);
     cultivo.addEventListener("change", alCambiarCultivo);
+    /* Al dejar de ser type="number" el navegador ya no filtra nada, así que se
+       filtra acá: dígitos y un solo separador. Se registra antes que recalcular
+       para que el cálculo lea el valor ya limpio. */
+    d.querySelectorAll(".p-has, .p-rinde, .p-precio").forEach((campo) => {
+      campo.addEventListener("input", () => {
+        let v = campo.value.replace(/[^\d.,]/g, "");
+        const corte = v.search(/[.,]/);
+        if (corte !== -1) v = v.slice(0, corte + 1) + v.slice(corte + 1).replace(/[.,]/g, "");
+        if (v !== campo.value) campo.value = v;
+      });
+    });
     d.querySelectorAll("input").forEach((i) => i.addEventListener("input", recalcular));
     d.querySelector(".p-has").addEventListener("input", (e) => { e.target.dataset.aMano = "si"; });
     d.querySelector(".p-nombre").addEventListener("input", () => { pintarSiembras(); pintarTurnos(); });
@@ -1111,9 +1132,9 @@
     let total = 0;
     const montos = [];
     $$(".potrero").forEach((p) => {
-      const has = parseFloat(p.querySelector(".p-has").value) || 0;
-      const rin = parseFloat(p.querySelector(".p-rinde").value) || 0;
-      const pre = parseFloat(p.querySelector(".p-precio").value) || 0;
+      const has = num(p.querySelector(".p-has").value);
+      const rin = num(p.querySelector(".p-rinde").value);
+      const pre = num(p.querySelector(".p-precio").value);
       const m = has * rin * pre;
       total += m;
       montos.push(m);
@@ -1406,7 +1427,7 @@
       if (campo.dataset.aMano === "si") return;
       // Si el potrero tenía una siembra marcada y se borró del mapa, hay que
       // vaciarle las hectáreas: si no, queda cobrando una superficie que ya no existe.
-      if (suma[i] !== undefined) campo.value = suma[i].toFixed(2);
+      if (suma[i] !== undefined) campo.value = conComa(suma[i].toFixed(2));
       else if (campo.dataset.delMapa === "si" && !conMarca.has(i)) campo.value = "";
       else return;
       campo.dataset.delMapa = suma[i] !== undefined ? "si" : "";
@@ -1434,8 +1455,8 @@
     if (previa >= 0) { mapa.removeLayer(siembras[previa].capa); siembras.splice(previa, 1); }
 
     const medidas = hectareas(puntos);
-    const escritas = parseFloat(($$(".potrero")[indice].querySelector(".p-has").dataset.aMano === "si")
-      ? $$(".potrero")[indice].querySelector(".p-has").value : "") || 0;
+    const escritas = num(($$(".potrero")[indice].querySelector(".p-has").dataset.aMano === "si")
+      ? $$(".potrero")[indice].querySelector(".p-has").value : "");
 
     siembras.push({ capa, color, has: medidas, vertices: puntos.slice(), potrero: indice });
 
@@ -2334,9 +2355,9 @@
 
   function datosPotreros() {
     return $$(".potrero").map((p, i) => {
-      const has = parseFloat(p.querySelector(".p-has").value) || 0;
-      const rin = parseFloat(p.querySelector(".p-rinde").value) || 0;
-      const pre = parseFloat(p.querySelector(".p-precio").value) || 0;
+      const has = num(p.querySelector(".p-has").value);
+      const rin = num(p.querySelector(".p-rinde").value);
+      const pre = num(p.querySelector(".p-precio").value);
       return {
         n: i + 1,
         nombre: p.querySelector(".p-nombre").value.trim() || `Potrero ${i + 1}`,
@@ -2664,7 +2685,7 @@
     if (!dias) faltan.push("los días de cobertura");
     let conSiembra = false;
     $$(".potrero").forEach((p) => {
-      if ((parseFloat(p.querySelector(".p-has").value) || 0) > 0) conSiembra = true;
+      if (num(p.querySelector(".p-has").value) > 0) conSiembra = true;
     });
     if (!conSiembra) faltan.push("al menos un potrero con hectáreas");
     // El croquis es obligatorio siempre, pero lo que falta depende del camino:
@@ -2904,7 +2925,7 @@
     });
     if (s.contains($("#dias")) && !dias) faltan.push("los días de cobertura");
     if (s.contains($("#btn-potrero"))
-        && !$$(".potrero").some((p) => (parseFloat(p.querySelector(".p-has").value) || 0) > 0))
+        && !$$(".potrero").some((p) => num(p.querySelector(".p-has").value) > 0))
       faltan.push("las hectáreas de al menos un potrero");
     if (s.contains($("#btn-ampliar"))
         && (viaCroquis === "mapa" ? !siembras.length : !croquisArchivo))
