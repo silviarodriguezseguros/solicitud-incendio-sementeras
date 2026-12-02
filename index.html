@@ -2959,8 +2959,16 @@
 
       <div class="banda">Se ofrece cobertura sólo para: 60 (mínimo), 75 y 90 días</div>
       <table class="rejilla">
-        <colgroup><col style="width:34mm"><col style="width:34mm"><col style="width:20mm">
-                  <col style="width:34mm"><col style="width:24mm"><col style="width:34mm"></colgroup>
+        <!-- Anchos medidos, no estimados. Descontando 3,7 mm de relleno y
+             bordes, con la letra de la hoja cada columna necesita: Potrero
+             35,6 (el nombre más largo probado) · Cultivo 34,0 ("Trigo semilla
+             certificada") · Hás 12,4 · Rendimiento 28,8 (manda el encabezado,
+             no el dato) · Precio UF 15,6 · Días 27,1. Son 153,5 de los 180
+             que hay. Estaban repartidos al revés: las cuatro columnas de
+             números se llevaban 112 mm para escribir dos dígitos, y el nombre
+             del potrero se quedaba 1,6 mm corto y partía su fila en dos. -->
+        <colgroup><col style="width:46mm"><col style="width:43mm"><col style="width:14mm">
+                  <col style="width:31mm"><col style="width:17mm"><col style="width:29mm"></colgroup>
         <thead><tr>
           <th>Potrero</th><th>Cultivo</th><th>Hás</th>
           <th>Rendimiento (qq/ha)</th><th>Precio UF</th><th>Días de cobertura</th>
