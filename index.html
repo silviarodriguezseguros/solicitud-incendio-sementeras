@@ -567,6 +567,14 @@
   /* El zoom viene de Leaflet a 26 px de lado. Esto se usa con el pulgar y
      muchas veces con guantes: se sube a 40, que es lo que mide todo lo demás
      que se toca en esta pantalla. */
+  /* Dibujando con el dedo, mantenerlo apoyado hacía salir la lupa y el menú
+     de copiar de iOS encima del mapa. */
+  #mapa {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none; user-select: none;
+  }
+  #mapa .leaflet-control-attribution { -webkit-user-select: text; user-select: text; }
+
   #mapa .leaflet-control-zoom a {
     width: 2.5rem; height: 2.5rem; line-height: 2.5rem; font-size: 1.375rem;
     /* Algo translúcido: están siempre encima de la foto y no son lo que la
@@ -607,7 +615,9 @@
   }
   .siembra .punto { width: 12px; height: 12px; border-radius: 3px; flex: none; }
   .siembra .has { font-weight: 700; }
-  .siembra select { min-height: 2.375rem; font-size: 0.875rem; flex: 1 1 150px; min-width: 0; }
+  /* 16 px clavados: bajo eso, Safari acerca la página al tocar el campo y el
+     teléfono queda con media pantalla fuera de cuadro. */
+  .siembra select { min-height: 2.375rem; font-size: 1rem; flex: 1 1 150px; min-width: 0; }
   /* Medía 46 × 21: el borrado de un dibujo hecho a dedo, en un objetivo más
      bajo que el mínimo. Ahora ocupa el alto de la fila, como el del potrero. */
   .siembra .quitar { font: inherit; font-size: 0.8125rem; background: none; border: 0;
@@ -702,6 +712,14 @@
 
   dialog { border: 0; padding: 0; border-radius: 14px; max-width: 420px; width: calc(100% - 32px); }
   dialog::backdrop { background: rgba(22,22,22,.45); }
+  /* Sin soporte de <dialog> el navegador no lo esconde solo y los dos cuadros
+     salían impresos en medio de la página. Esta regla va aunque el guion no
+     corra; la de abajo lo centra cuando el remiendo del guion entra. */
+  dialog:not([open]) { display: none; }
+  .sin-dialogo dialog {
+    position: fixed; z-index: 90; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--panel); box-shadow: 0 12px 44px rgba(0, 0, 0, .35);
+  }
   .dlg { padding: 22px; }
   /* El título del cuadro es el encabezado de lo que se está mirando, igual
      que el título del paso: mismo tamaño, no uno más débil. */
@@ -1261,6 +1279,27 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
 
+  /* <dialog> es nativo desde iOS 15.4. Un iPhone 7 se queda en iOS 15.3, y ahí
+     `showModal` no existe: el cuadro de «revisa antes de enviar» no abría y el
+     formulario no se podía enviar en ese teléfono. Con esto se abre igual,
+     sin el fondo oscuro, que es lo único que se pierde. */
+  (function apanoDialogo() {
+    const uno = document.querySelector("dialog");
+    if (!uno || typeof uno.showModal === "function") return;
+    document.documentElement.classList.add("sin-dialogo");
+    $$("dialog").forEach((e) => {
+      e.showModal = function () {
+        this.setAttribute("open", "");
+        document.body.style.overflow = "hidden";
+      };
+      e.close = function () {
+        this.removeAttribute("open");
+        document.body.style.overflow = "";
+        this.dispatchEvent(new Event("close"));
+      };
+    });
+  })();
+
   /* ---------- Datos del seguro ----------
      Las tasas están MEDIDAS en el cotizador de HDI el 1 de diciembre de 2026,
      no copiadas del PDF de términos: ese PDF tiene un error en el grupo 2
@@ -1412,7 +1451,15 @@
      se comía la coma, guardaba "255" y no avisaba de nada. El monto asegurado
      salía diez veces más alto y eso viajaba al PDF y a HDI. Ahora son campos de
      texto con teclado numérico y acá se lee lo que haya, con coma o con punto. */
-  const num = (v) => parseFloat(String(v == null ? "" : v).replace(",", ".")) || 0;
+  /* La coma es el decimal chileno. Si vienen las dos —"1.234,5"— los puntos
+     son separadores de miles y se sacan; antes eso daba 1,234.
+     Un punto solo se deja como está: en un iPhone configurado en inglés la
+     tecla del teclado decimal es el punto, y "12.5" tiene que valer 12,5. */
+  const num = (v) => {
+    let t = String(v == null ? "" : v).trim();
+    if (t.includes(",") && t.includes(".")) t = t.replace(/\./g, "");
+    return parseFloat(t.replace(",", ".")) || 0;
+  };
   /* Y al revés: lo que el formulario escribe en esos campos va con coma, que es
      como lo escribiría la persona. */
   const conComa = (v) => String(v).replace(".", ",");
@@ -1568,8 +1615,15 @@
     d.querySelectorAll(".p-has, .p-rinde, .p-precio").forEach((campo) => {
       campo.addEventListener("input", () => {
         let v = campo.value.replace(/[^\d.,]/g, "");
-        const corte = v.search(/[.,]/);
-        if (corte !== -1) v = v.slice(0, corte + 1) + v.slice(corte + 1).replace(/[.,]/g, "");
+        /* Si escribió más de un separador, el decimal es el ÚLTIMO y los de
+           antes son miles: "1.234,5" son mil doscientos treinta y cuatro con
+           cinco, en cualquiera de las dos escrituras. Se quedaba con el
+           PRIMERO y dejaba "1.2345", o sea 1,23 hectáreas en vez de 1.234. */
+        const seps = v.replace(/[^.,]/g, "");
+        if (seps) {
+          const corte = v.lastIndexOf(seps.slice(-1));
+          v = v.slice(0, corte).replace(/[.,]/g, "") + v.slice(corte);
+        }
         if (v !== campo.value) campo.value = v;
       });
     });
@@ -2407,10 +2461,19 @@
     });
   }
 
+  /* En Android el botón de atrás es lo primero que se aprieta cuando una
+     pantalla ocupa todo, y en el iPhone el gesto de volver hace lo mismo. Sin
+     esto, el mapa a pantalla completa no se cierra: se sale del formulario. Se
+     agrega una entrada al historial al abrir el mapa y se consume al cerrarlo,
+     así que atrás cierra el mapa y recién el siguiente sale de la página. */
+  let entradaMapa = false;
+  addEventListener("popstate", () => { if (enPantallaCompleta) salir(true); });
+
   function ampliar() {
     if (!$$(".potrero").length) agregarPotrero();
     turno = proximoSinMarcar(0);
     enPantallaCompleta = true;
+    if (!entradaMapa) { try { history.pushState({ mapa: 1 }, ""); entradaMapa = true; } catch {} }
     $("#zona-mapa").classList.add("completa");
     document.body.style.overflow = "hidden";
     inertizarFondo(true);
@@ -2420,8 +2483,11 @@
     centrarEnElPredio();
   }
 
-  function salir() {
+  /* `porAtras` lo pone el botón de atrás del teléfono: en ese caso el
+     historial ya retrocedió solo y volver a retroceder sacaría de la página. */
+  function salir(porAtras) {
     enPantallaCompleta = false;
+    if (entradaMapa) { entradaMapa = false; if (!porAtras) { try { history.back(); } catch {} } }
     inertizarFondo(false);
     limpiarTrazo();
     quitarTiradores();
@@ -2705,7 +2771,7 @@
     conectarManoAlzada();
 
     $("#btn-ampliar").addEventListener("click", ampliar);
-    $("#btn-salir").addEventListener("click", salir);
+    $("#btn-salir").addEventListener("click", () => salir());
     cambiarModo(modo);
     $("#modo-dedo").addEventListener("click", () => cambiarModo("dedo"));
     $("#modo-esquinas").addEventListener("click", () => cambiarModo("esquinas"));
