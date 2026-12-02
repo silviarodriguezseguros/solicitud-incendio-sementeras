@@ -397,7 +397,14 @@
   #zona-mapa.completa .marco-mapa { flex: 1 1 auto; min-height: 0; display: flex; }
   #mapa { height: 300px; border-radius: 12px; border: 1px solid var(--regla); background: #dfe3e8; }
   #mapa.dibujando { cursor: crosshair; }
-  .mapa-barra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .mapa-barra { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  .toca-mapa {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+    z-index: 1000; pointer-events: none; white-space: nowrap;
+    background: rgba(17, 22, 27, .82); color: #fff; font-size: 0.8125rem;
+    padding: 6px 12px; border-radius: 999px;
+  }
+  #zona-mapa.completa .toca-mapa { display: none; }
   .mapa-barra .btn { flex: 1 1 auto; min-width: 140px; }
 
   /* Pantalla completa: el mapa ocupa todo y las herramientas flotan encima.
@@ -499,6 +506,10 @@
   }
   .segmento .ico { font-size: 0.9375rem; line-height: 1; }
   .segmento button[aria-pressed="true"] { background: #fff; color: #11161b; font-weight: 600; }
+  /* El botón de dibujar ocupa la barra entera: es lo único que se hace desde
+     acá, y un nombre de potrero largo cabe sin cortar la frase en dos. */
+  .cinta .btn.ancho { flex: 1 1 auto; min-width: 0; }
+  .cinta .btn.ancho span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Fila de turnos: qué potrero toca marcar y cuáles ya están.
      El verde petróleo señala el seleccionado, igual que en el resto del sitio;
@@ -709,6 +720,37 @@
   /* La acción principal va siempre pegada a la derecha, aunque sea lo único
      que haya en la barra. */
   #btn-siguiente, #btn-enviar { margin-left: auto; }
+
+  /* ---------- La pantalla del final ---------- */
+  #final {
+    position: fixed; inset: 0; z-index: 70; background: var(--fondo);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px 16px; overflow-y: auto;
+  }
+  #final[hidden] { display: none; }
+  .final-dentro { width: 100%; max-width: 420px; text-align: center; }
+  .final-dentro h2 { margin: 0 0 6px; font-size: 1.25rem; line-height: 1.25; }
+  .final-paso { margin: 0; color: var(--texto-2); font-size: 0.875rem; min-height: 1.3em; }
+  .final-detalle { margin-top: 18px; text-align: left; }
+  .final-detalle p { margin: 0 0 10px; font-size: 0.875rem; color: var(--texto-2); overflow-wrap: anywhere; }
+  .final-detalle ul { margin: 0; padding-left: 20px; font-size: 0.875rem; }
+  .final-detalle li { margin-bottom: 4px; }
+  .final-acciones { display: grid; gap: 8px; margin-top: 22px; }
+  .final-acciones .btn { width: 100%; }
+  /* La rueda da la única información que importa mientras se espera: que la
+     cosa está viva. Quien pidió menos movimiento ve un punto quieto. */
+  .final-rueda {
+    width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%;
+    border: 3px solid var(--borde); border-top-color: var(--tinta);
+    animation: gira 0.9s linear infinite;
+  }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .final-rueda { animation: none; } }
+  .final-visto {
+    width: 46px; height: 46px; margin: 0 auto 14px; display: block;
+    fill: none; stroke: #2f8a68; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .final-visto[hidden] { display: none; }
 
   dialog { border: 0; padding: 0; border-radius: 14px; max-width: 420px; width: calc(100% - 32px); }
   dialog::backdrop { background: rgba(22,22,22,.45); }
@@ -991,6 +1033,8 @@
 
   <!-- 3 -->
   <section class="seccion paso" data-titulo="El predio" aria-labelledby="paso-titulo">
+    <p class="nota">Una solicitud es un predio. Si el cliente tiene otro fundo, al
+      terminar ésta se empieza otra sin volver a escribir sus datos.</p>
     <div class="campos">
       <label class="celda ancho"><span>Nombre del predio o predios</span>
         <input type="text" id="pre_nombre" required></label>
@@ -1086,6 +1130,15 @@
 
     <div id="via-mapa">
 
+    <!-- El botón iba DEBAJO del mapa: en un teléfono quedaba fuera de la
+         pantalla y había que adivinar que estaba. Va antes, que es el orden en
+         que se hacen las cosas. -->
+    <div class="mapa-barra solo-chico">
+      <button type="button" class="btn principal" id="btn-ampliar">Abrir el mapa y marcar</button>
+    </div>
+
+    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Abre el mapa y rodea cada potrero. El croquis se arma solo.</p>
+
     <div id="zona-mapa">
       <!-- El "Listo" tenía una barra entera para él solo: 62 px de mapa
            gastados en un botón. Va en la misma fila del buscador, y el
@@ -1117,6 +1170,10 @@
       <div class="marco-mapa">
         <div id="mapa"></div>
         <p class="pista-flotante" id="pista" hidden></p>
+        <!-- El mapa chico es una miniatura: tocarlo abre el grande. Antes
+             tocarlo clavaba el punto azul del predio, que no es lo que nadie
+             espera al tocar un mapa. -->
+        <span class="toca-mapa solo-chico">Toca el mapa para marcar</span>
         <!-- Deshacer es lo que más se aprieta mientras se dibuja, y la mano
              ya está sobre el mapa: va bajo el zoom, no en la barra de abajo,
              que así nunca se parte en dos filas. -->
@@ -1125,23 +1182,29 @@
         </button>
       </div>
 
+      <!-- Estos dos botones ERAN un interruptor de «cómo voy a dibujar», y
+           mientras tanto el dedo ya dibujaba sobre el mapa: no se podía correr
+           el mapa para buscar el potrero. Ahora el mapa se mueve siempre y
+           estos dos son el acto de empezar: «dibujar con el dedo» y «dibujar
+           punto por punto». Siguen midiendo lo mismo y en el mismo lugar. -->
       <div class="cinta abajo solo-grande">
-        <div class="segmento" role="group" aria-label="Cómo dibujar">
-          <button type="button" id="modo-dedo" aria-pressed="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s3 6 6 6 3-2 3-2"/></svg>
-            <span id="modo-dedo-texto">Con el dedo</span>
-          </button>
-          <button type="button" id="modo-esquinas" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 6h0M19 6h0M19 18h0M5 18h0" stroke-width="3.4" stroke-linecap="round"/>
-              <path d="M5 6h14v12H5z" stroke-dasharray="3 3"/>
-            </svg>
-            Punto por punto
-          </button>
-        </div>
+        <!-- Hubo dos maneras de marcar, a dedo y por esquinas. La de a dedo
+             se fue: el mismo gesto servía para correr el mapa y para dibujar,
+             que es donde se equivoca cualquiera. Con una sola manera, el botón
+             puede ocupar la barra entera y decir qué potrero va a dibujar. -->
+        <button type="button" class="btn principal ancho" id="btn-dibujar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 6h0M19 6h0M19 18h0M5 18h0" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M5 6h14v12H5z" stroke-dasharray="3 3"/>
+          </svg>
+          <span id="dibujar-texto">Dibujar el potrero</span>
+        </button>
+        <button type="button" class="btn" id="btn-cancelar" hidden>Cancelar</button>
+        <!-- Decía «Cerrar potrero» y nadie sabía qué se cerraba: suena a cerrar
+             el mapa. Lo que hace es dar por terminado ESE potrero. -->
         <button type="button" class="btn principal" id="btn-cerrar" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg>
-          <span id="cerrar-texto">Cerrar potrero</span>
+          <span id="cerrar-texto">Ya está</span>
         </button>
         <!-- Un potrero ya marcado se corrige arrastrando sus puntos. Volver a
              dibujarlo entero hay que pedirlo acá: antes pasaba sin querer, con
@@ -1153,11 +1216,6 @@
       </div>
     </div>
 
-    <div class="mapa-barra solo-chico">
-      <button type="button" class="btn principal" id="btn-ampliar">Abrir el mapa y marcar</button>
-    </div>
-
-    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Abre el mapa y rodea cada potrero. El croquis se arma solo.</p>
 
     <div class="siembras" id="siembras"></div>
 
@@ -1239,7 +1297,27 @@
     <button type="button" class="btn" id="btn-atras" hidden>Atrás</button>
     <div class="resumen"><b id="b-monto">UF 0</b><span id="b-estado">Monto asegurado</span></div>
     <button type="button" class="btn principal" id="btn-siguiente">Siguiente</button>
-    <button type="button" class="btn principal" id="btn-enviar" hidden>Enviar solicitud</button>
+    <!-- «Enviar solicitud» no decía que con eso se acaba. Una solicitud es un
+         predio: se termina ésta y, si hay otro fundo, se empieza otra. -->
+    <button type="button" class="btn principal" id="btn-enviar" hidden>Terminar y enviar</button>
+  </div>
+</div>
+
+<!-- Armar el PDF y mandarlo tarda entre diez y treinta segundos en un
+     teléfono. Todo ese rato la única señal era el texto del botón de abajo
+     cambiando, que es justo donde nadie está mirando: parecía que la
+     solicitud no se había ido. Esta pantalla tapa todo, dice en qué va, y
+     después dice cómo quedó y qué sigue. -->
+<div id="final" hidden role="status" aria-live="polite">
+  <div class="final-dentro">
+    <div class="final-rueda" id="final-rueda" aria-hidden="true"></div>
+    <svg class="final-visto" id="final-visto" viewBox="0 0 24 24" aria-hidden="true" hidden>
+      <path d="M4 12.5l5.5 5.5L20 7"/>
+    </svg>
+    <h2 id="final-tit">Enviando la solicitud</h2>
+    <p class="final-paso" id="final-paso"></p>
+    <div class="final-detalle" id="final-detalle"></div>
+    <div class="final-acciones" id="final-acciones"></div>
   </div>
 </div>
 
@@ -1891,19 +1969,25 @@
   const CHILLAN = [-36.6066, -72.1034];
 
   let mapa = null, marcador = null;
-  /* Con el dedo es cómodo en el teléfono; con el mouse, arrastrar un contorno
-     entero es incómodo, así que en computador se parte en punto por punto.
-     No basta con preguntar si el puntero es grueso: un notebook con pantalla
-     táctil contesta que sí y se trabaja con el mouse igual. Desde 900 px de
-     ancho se asume computador. */
+  /* ESTACTIL sólo decide cómo se NOMBRAN las cosas —"con el dedo" o
+     "arrastrando"—, no cómo se dibuja. Un notebook con pantalla táctil
+     contesta que sí al puntero grueso y se trabaja con el mouse igual, por eso
+     además se mira el ancho.
+     Se parte siempre en punto por punto, en los dos aparatos: con el dedo, el
+     mismo gesto corre el mapa y dibuja, y ahí se equivoca cualquiera. */
   const ESTACTIL = matchMedia("(pointer: coarse)").matches && innerWidth < 900;
-  let modo = ESTACTIL ? "dedo" : "esquinas", enPantallaCompleta = false, turno = 0;
+  let modo = "esquinas", enPantallaCompleta = false, turno = 0;
   let puntos = [], lineaTmp = null, siembras = [];
   /* El potrero que está en corrección, con sus puntos a la vista. Mientras hay
      uno, el mapa NO empieza un dibujo nuevo: era lo que hacía perder el trabajo
      al soltar un clic fuera de un puntito. */
   let editando = null;
   let totalTexto = "";
+  /* En el mapa grande se está en una de dos: moviendo el mapa para buscar el
+     potrero, o dibujándolo. Antes no existía esta diferencia: el dedo dibujaba
+     siempre, así que para correr el mapa había que dibujar sin querer y
+     después deshacer. */
+  let accion = "mover";
 
   /* Área en hectáreas. Para un potrero la Tierra se puede tratar como plana:
      se proyecta a metros alrededor de su propia latitud y se aplica la
@@ -2010,6 +2094,7 @@
      el mapa en el mismo estado. */
   function seleccionar(i, encuadrar) {
     turno = i;
+    accion = "mover";
     limpiarTrazo();
     const s = siembras.find((x) => x.potrero === i);
     if (s) {
@@ -2188,7 +2273,9 @@
       alerta = " Quedó chico; si falta, arrastra sus puntos.";
     }
 
-    const listo = cualPotrero(indice);
+    accion = "mover";
+    // Sin nombre propio decía "3 listo": va "El potrero 3 listo".
+    const listo = nombrePropio(indice) || `El potrero ${indice + 1}`;
     turno = proximoSinMarcar(indice + 1);
     if (turno !== indice) quitarTiradores();
     pintarTurnos();
@@ -2212,36 +2299,38 @@
      falta ningún botón para cerrar: se cierra al levantar el dedo. */
   function botonesDibujo() {
     const cerrar = $("#btn-cerrar"), deshacer = $("#btn-deshacer");
-    const rehacer = $("#btn-rehacer");
-    const marcando = puntos.length > 0;
+    const rehacer = $("#btn-rehacer"), cancelar = $("#btn-cancelar");
+    const dibujando = accion === "dibujando";
+    /* El potrero elegido ya está marcado: no se dibuja, se corrige. Para
+       dibujarlo de nuevo hay que pedirlo, porque antes bastaba un clic al lado
+       de un puntito para empezar otro trazo y perder el que estaba hecho. */
+    const corrigiendo = !dibujando && marcado(turno);
 
-    cerrar.hidden = !(modo === "esquinas" && marcando);
+    const dibujar = $("#btn-dibujar");
+    if (dibujar) {
+      dibujar.hidden = dibujando || corrigiendo;
+      $("#dibujar-texto").textContent = "Dibujar " +
+        (nombrePropio(turno) || `el potrero ${turno + 1}`);
+    }
+
+    cerrar.hidden = !dibujando;
     if (!cerrar.hidden) {
       const ha = hectareas(puntos);
       cerrar.disabled = puntos.length < 3;
       const faltan = 3 - puntos.length;
       $("#cerrar-texto").textContent = faltan > 0
         ? (faltan === 1 ? "Falta 1 punto" : `Faltan ${faltan} puntos`)
-        : `Cerrar · ${nX(ha)} ha`;
+        : `Ya está · ${nX(ha)} ha`;
     }
 
-    /* El potrero elegido ya está marcado: no se dibuja, se corrige. Para
-       dibujarlo de nuevo hay que pedirlo, porque antes bastaba un clic al lado
-       de un puntito para empezar otro trazo y perder el que estaba hecho. */
-    const corrigiendo = !marcando && marcado(turno);
+    if (cancelar) cancelar.hidden = !dibujando;
     if (rehacer) rehacer.hidden = !corrigiendo;
 
-    deshacer.hidden = !marcando && !siembras.length;
-    deshacer.title = marcando ? "Quitar el último punto"
+    deshacer.hidden = !puntos.length && !siembras.length;
+    deshacer.title = puntos.length ? "Quitar el último punto"
       : marcado(turno) ? `Borrar ${cualPotrero(turno)}` : "Borrar el último potrero";
     deshacer.setAttribute("aria-label", deshacer.title);
 
-    /* El interruptor de cómo dibujar sólo aparece cuando se va a dibujar. Con
-       un trazo a medias nadie cambia de modo, y corrigiendo tampoco sirve: era
-       lo que partía la barra de abajo en dos filas justo cuando más falta hace
-       el mapa. */
-    const seg = $(".cinta.abajo .segmento");
-    if (seg) seg.hidden = marcando || corrigiendo;
   }
 
   /* Deja el potrero elegido sin figura y listo para dibujarlo de nuevo. */
@@ -2252,6 +2341,7 @@
     siembras.splice(k, 1);
     quitarTiradores();
     limpiarTrazo();
+    accion = "mover";
     pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos(); botonesDibujo();
     ayuda(instruccionBase(), true);
   }
@@ -2268,7 +2358,7 @@
     const tono = colorDe(turno);
     const forma = puntos.length > 2 ? L.polygon : L.polyline;
     const trazo = forma(puntos, { color: tono, weight: 3, dashArray: "6 5", fillOpacity: .14, interactive: false }).addTo(lineaTmp);
-    if (modo === "esquinas") {
+    {
       // Cada punto puesto se puede agarrar y correr en el momento.
       puntos.forEach((p, i) => {
         const t = L.circleMarker(p, {
@@ -2432,19 +2522,19 @@
     const quien = nom || `el potrero ${turno + 1}`;
     const Quien = nom || `El potrero ${turno + 1}`;
     const deQuien = nom ? `de ${nom}` : `del potrero ${turno + 1}`;
-    if (marcado(turno)) {
-      const sigue = proximoSinMarcar(turno + 1);
-      return marcado(sigue)
-        ? `${Quien} ya está. Ya están todos: aprieta Listo.`
-        : `${Quien} ya está. Arrástralo o toca el ${sigue + 1}.`;
+    if (accion !== "dibujando") {
+      if (marcado(turno)) {
+        const sigue = proximoSinMarcar(turno + 1);
+        return marcado(sigue)
+          ? `${Quien} ya está. Ya están todos: aprieta Listo.`
+          : `${Quien} ya está. Arrástralo o toca el ${sigue + 1}.`;
+      }
+      return `Busca ${quien} en el mapa y aprieta Dibujar.`;
     }
-    /* En computador no hay dedo: la misma acción se nombra como la hace quien
-       la está haciendo. */
-    if (modo === "dedo") {
-      return ESTACTIL ? `Rodea ${quien} con el dedo, sin levantarlo.`
-                      : `Rodea ${quien} arrastrando, sin soltar.`;
-    }
-    return ESTACTIL ? `Toca las esquinas ${deQuien}.` : `Marca las esquinas ${deQuien}.`;
+    /* En computador no se toca, se hace clic: la misma acción se nombra como
+       la hace quien la está haciendo. */
+    return ESTACTIL ? `Toca una por una las esquinas ${deQuien}.`
+                    : `Marca una por una las esquinas ${deQuien}.`;
   }
 
   /* El mapa a pantalla completa tapa el formulario y la barra, pero taparlos
@@ -2482,9 +2572,11 @@
   addEventListener("popstate", () => { if (enPantallaCompleta) salir(true); });
 
   function ampliar() {
+    if (enPantallaCompleta) return;
     if (!$$(".potrero").length) agregarPotrero();
     turno = proximoSinMarcar(0);
     enPantallaCompleta = true;
+    accion = "mover";
     if (!entradaMapa) { try { history.pushState({ mapa: 1 }, ""); entradaMapa = true; } catch {} }
     $("#zona-mapa").classList.add("completa");
     document.body.style.overflow = "hidden";
@@ -2499,6 +2591,7 @@
      historial ya retrocedió solo y volver a retroceder sacaría de la página. */
   function salir(porAtras) {
     enPantallaCompleta = false;
+    accion = "mover";
     if (entradaMapa) { entradaMapa = false; if (!porAtras) { try { history.back(); } catch {} } }
     inertizarFondo(false);
     limpiarTrazo();
@@ -2517,82 +2610,21 @@
           : "Listo, ya están todos. El croquis se arma solo al enviar."));
   }
 
-  function cambiarModo(nuevo) {
-    modo = nuevo;
+  function empezarDibujo() {
+    accion = "dibujando";
     limpiarTrazo();
-    const rot = $("#modo-dedo-texto");
-    if (rot) rot.textContent = ESTACTIL ? "Con el dedo" : "Arrastrando";
-    $("#modo-dedo").setAttribute("aria-pressed", String(nuevo === "dedo"));
-    $("#modo-esquinas").setAttribute("aria-pressed", String(nuevo === "esquinas"));
+    quitarTiradores();
     ayuda(instruccionBase(), true);
     botonesDibujo();
   }
 
-  /* ---------- Dibujo a mano alzada ----------
-     Mientras el dedo está abajo se bloquea el arrastre del mapa; si no,
-     el gesto movería el mapa en vez de dibujar. Al soltar, el trazo se
-     simplifica con el propio algoritmo de Leaflet: un trazo a dedo trae
-     cientos de puntos y bastan unas pocas decenas. */
-  function conectarManoAlzada() {
-    const cont = mapa.getContainer();
-    let trazando = false, pix = [];
-
-    const puntoDe = (e) => {
-      const t = e.touches ? e.touches[0] : e;
-      const r = cont.getBoundingClientRect();
-      return L.point(t.clientX - r.left, t.clientY - r.top);
-    };
-
-    const empezar = (e) => {
-      if (modo !== "dedo" || !enPantallaCompleta) return;
-      if (e.target.closest(".leaflet-control") || e.target.classList.contains("tirador")) return;
-      /* El potrero elegido ya está marcado: se está corrigiendo, no dibujando.
-         El arrastre tiene que mover el mapa. Antes empezaba un trazo nuevo y,
-         al soltar, reemplazaba la figura que la persona estaba corrigiendo:
-         perdía todo lo hecho por querer mover el mapa un poco. */
-      if (marcado(turno)) return;
-      trazando = true; pix = [puntoDe(e)];
-      mapa.dragging.disable();
-      quitarTiradores();
-      e.preventDefault();
-    };
-    const seguir = (e) => {
-      if (!trazando) return;
-      const p = puntoDe(e);
-      if (!pix.length || p.distanceTo(pix[pix.length - 1]) > 3) {
-        pix.push(p);
-        puntos = pix.map((q) => { const ll = mapa.containerPointToLatLng(q); return [ll.lat, ll.lng]; });
-        dibujarTemporal();
-      }
-      e.preventDefault();
-    };
-    const soltar = () => {
-      if (!trazando) return;
-      trazando = false;
-      mapa.dragging.enable();
-      if (pix.length > 3) {
-        const simple = L.LineUtil.simplify(pix, 4);
-        puntos = simple.map((q) => { const ll = mapa.containerPointToLatLng(q); return [ll.lat, ll.lng]; });
-        dibujarTemporal();
-        cerrarPotrero();
-      } else if (pix.length > 1) {
-        limpiarTrazo(); botonesDibujo();
-        ayuda("Trazo muy corto. Rodea sin levantar el dedo.", true);
-      } else {
-        // Un solo punto es un toque, no un trazo: lo atiende el click del
-        // mapa, que sirve para seleccionar un potrero ya marcado.
-        limpiarTrazo(); botonesDibujo();
-      }
-      pix = [];
-    };
-
-    cont.addEventListener("mousedown", empezar);
-    cont.addEventListener("touchstart", empezar, { passive: false });
-    document.addEventListener("mousemove", seguir, { passive: false });
-    document.addEventListener("touchmove", seguir, { passive: false });
-    document.addEventListener("mouseup", soltar);
-    document.addEventListener("touchend", soltar);
-    document.addEventListener("touchcancel", soltar);
+  /* Volver a mover el mapa: lo que se estaba trazando se descarta. Los
+     potreros ya cerrados no se tocan. */
+  function volverAMover() {
+    accion = "mover";
+    limpiarTrazo();
+    ayuda(instruccionBase(), true);
+    botonesDibujo();
   }
 
   /* ---------- Buscar un lugar ----------
@@ -2751,9 +2783,9 @@
     mapa.on("click", (e) => {
       const { lat, lng } = e.latlng;
       if (enPantallaCompleta) {
-        // Con un trazo a medias, cada clic es una esquina más. Lo único que
-        // puede interrumpirlo son los botones, no el mapa.
-        if (modo === "esquinas" && puntos.length) {
+        // Dibujando, cada clic es una esquina. Fuera de eso un clic en el
+        // mapa no dibuja nada: mueve, o elige un potrero ya hecho.
+        if (accion === "dibujando") {
           puntos.push([lat, lng]);
           dibujarTemporal();
           return;
@@ -2773,24 +2805,20 @@
           ayuda(instruccionBase(), true);
           return;
         }
-        if (marcado(turno)) { ayuda(instruccionBase(), true); return; }
-        if (modo === "esquinas") {
-          puntos.push([lat, lng]);
-          dibujarTemporal();
-        }
-      } else if (!enPantallaCompleta) {
-        moverMarcador(e.latlng.lat, e.latlng.lng);
-        ayuda("Ubicación marcada. Ahora aprieta «Dibujar en pantalla completa».");
+        ayuda(instruccionBase(), true);
+      } else {
+        /* El mapa chico es una miniatura. Tocarlo clavaba el punto azul del
+           predio, que no es lo que espera nadie al tocar un mapa; ahora abre
+           el grande, que es a lo que se venía. */
+        ampliar();
       }
     });
 
-    conectarManoAlzada();
-
     $("#btn-ampliar").addEventListener("click", ampliar);
     $("#btn-salir").addEventListener("click", () => salir());
-    cambiarModo(modo);
-    $("#modo-dedo").addEventListener("click", () => cambiarModo("dedo"));
-    $("#modo-esquinas").addEventListener("click", () => cambiarModo("esquinas"));
+    botonesDibujo();
+    $("#btn-dibujar").addEventListener("click", empezarDibujo);
+    $("#btn-cancelar").addEventListener("click", volverAMover);
     $("#btn-cerrar").addEventListener("click", cerrarPotrero);
     $("#btn-rehacer").addEventListener("click", rehacerPotrero);
     $("#btn-deshacer").addEventListener("click", () => {
@@ -3648,15 +3676,64 @@
       "Sí, enviar", enviarDeVerdad);
   });
 
+  /* Abre la pantalla final y la va cambiando. `trabajando` es mientras se
+     arma; después pasa a listo o a problema. */
+  function pantallaFinal(trabajando, titulo, paso) {
+    const caja = $("#final");
+    caja.hidden = false;
+    $("#final-rueda").hidden = !trabajando;
+    $("#final-visto").toggleAttribute("hidden", true);
+    $("#final-tit").textContent = titulo;
+    $("#final-paso").textContent = paso || "";
+    if (trabajando) { $("#final-detalle").innerHTML = ""; $("#final-acciones").innerHTML = ""; }
+    document.body.style.overflow = "hidden";
+    [".hoja", ".barra"].forEach((sel) => { const e = $(sel); if (e) e.setAttribute("inert", ""); });
+  }
+
+  function cerrarPantallaFinal() {
+    $("#final").hidden = true;
+    document.body.style.overflow = "";
+    [".hoja", ".barra"].forEach((sel) => { const e = $(sel); if (e) e.removeAttribute("inert"); });
+  }
+
+  function finalListo(visto, titulo, detalle, acciones) {
+    $("#final").hidden = false;
+    $("#final-rueda").hidden = true;
+    /* `.hidden = false` no sirve en un <svg>: esa propiedad es de HTMLElement
+       y el SVG no la tiene, así que el visto nunca aparecía. */
+    $("#final-visto").toggleAttribute("hidden", !visto);
+    $("#final-tit").textContent = titulo;
+    $("#final-paso").textContent = "";
+    $("#final-detalle").innerHTML = detalle;
+    $("#final-acciones").innerHTML = "";
+    acciones.forEach(({ texto, principal, hace }) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn" + (principal ? " principal" : "");
+      b.textContent = texto;
+      b.addEventListener("click", hace);
+      $("#final-acciones").appendChild(b);
+    });
+  }
+
+  /* La última pantalla: ya no hay nada que hacer acá. */
+  function finalTermine() {
+    finalListo(true, "Listo, terminaste", `
+      <p>La solicitud quedó enviada. Puedes cerrar esta página.</p>
+      <p>Si después aparece otro predio, acá mismo se empieza una nueva.</p>`,
+      [{ texto: "Empezar una solicitud nueva", hace: () => { cerrarPantallaFinal(); empezarDeNuevo(false); } }]);
+  }
+
   async function enviarDeVerdad() {
     const btn = $("#btn-enviar");
     btn.disabled = true;
     const textoBoton = btn.textContent;
+    pantallaFinal(true, "Enviando la solicitud", "Preparando…");
     try {
       // El croquis se arma acá, con lo último que quedó marcado: si lo
       // hubiéramos guardado antes, un vértice movido después lo dejaría viejo.
       if (viaCroquis === "mapa") {
-        btn.textContent = "Armando el croquis…";
+        $("#final-paso").textContent = "Armando el croquis con lo que marcaste…";
         await generarCroquis();
         if (!croquisArchivo) throw new Error("no se pudo armar el croquis del mapa");
         // El del predio es el mismo, alejado. Si falla no se detiene el envío:
@@ -3664,12 +3741,12 @@
         try { croquisPredio = await generarCroquis({ alejar: 3, devolver: true }); }
         catch { croquisPredio = null; }
       }
-      btn.textContent = "Armando el PDF…";
+      $("#final-paso").textContent = "Armando el documento…";
       const archivo = await crearPdf();
 
       let envio = null;
       if (SERVICIO_ENVIO) {
-        btn.textContent = "Enviando…";
+        $("#final-paso").textContent = "Enviando a Silvia… con mala señal puede demorar.";
         try {
           envio = await mandarAlServicio(archivo);
         } catch (err) {
@@ -3688,12 +3765,12 @@
       try { sessionStorage.setItem("sementeras-enviadas", String(enviadas)); } catch {}
 
       const enviado = envio && envio.ok;
-      avisar(enviado ? "Solicitud enviada" : "Solicitud lista", `
+      finalListo(enviado, enviado ? "Solicitud enviada" : "Solicitud lista", `
         <p>${enviado
-            ? `Le llegó a Silvia Rodríguez con el PDF y el croquis. Tu folio es el <b>${esc(envio.folio)}</b>, y te mandamos una copia a ${esc(V("ase_mail"))}.`
+            ? `Le llegó a Silvia Rodríguez con el documento y el croquis. Tu folio es el <b>${esc(envio.folio)}</b>, y te mandamos una copia a ${esc(V("ase_mail"))}.`
             : (SERVICIO_ENVIO
-                ? `<b>No se pudo enviar</b> (${esc((envio && envio.error) || "sin conexión")}). El PDF <b>${esc(archivo.name)}</b> quedó descargado: mándaselo a Silvia por correo o WhatsApp.`
-                : `Se descargó el PDF <b>${esc(archivo.name)}</b> (${Math.round(archivo.size / 1024)} KB). El envío automático todavía no está conectado.`)}</p>
+                ? `<b>No se pudo enviar</b> (${esc((envio && envio.error) || "sin conexión")}). El documento <b>${esc(archivo.name)}</b> quedó descargado en el teléfono: mándaselo a Silvia por correo o WhatsApp.`
+                : `Se descargó el documento <b>${esc(archivo.name)}</b> (${Math.round(archivo.size / 1024)} KB). El envío automático todavía no está conectado.`)}</p>
         <ul>
           <li><b>${esc(nombreCompleto())}</b> · ${esc(V("ase_rut"))}</li>
           <li>Predio ${esc(V("pre_nombre"))}, ${esc(V("pre_comuna"))}</li>
@@ -3702,15 +3779,19 @@
           <li>Croquis adjunto en la página 2</li>
           ${total > TOPE ? "<li><b>Pasa de UF 20.000</b>: requiere la carta de límite de indemnización firmada.</li>" : ""}
         </ul>
-        ${enviadas > 1 ? `<p><b>Van ${enviadas} predios enviados</b> en esta sesión. Cada uno va por separado, con su propio folio.</p>` : ""}
-        <p>¿Este cliente tiene otro predio? Cada predio va en su propia solicitud.</p>`,
-        // Acá es donde la pregunta sirve: después de enviar, no antes. Quien
-        // tiene un solo predio no tuvo que contestar nada.
-        `<button type="button" class="btn" id="dlg-ok">Listo, terminé</button>
-         <button type="button" class="btn principal" id="dlg-otro">Enviar otro predio</button>`);
+        ${enviadas > 1 ? `<p><b>Van ${enviadas} predios enviados</b>. Cada uno va por separado, con su propio folio.</p>` : ""}
+        <p>Cada predio va en su propia solicitud. Si este cliente tiene otro fundo,
+           se empieza una nueva sin volver a escribir sus datos.</p>`,
+        /* Acá es donde la pregunta sirve: después de enviar, no antes. Quien
+           tiene un solo predio no tuvo que contestar nada. */
+        [{ texto: "Enviar otro predio de este cliente", principal: true,
+           hace: () => { cerrarPantallaFinal(); empezarDeNuevo(true); } },
+         { texto: "Listo, terminé", hace: finalTermine }]);
     } catch (e) {
       console.error(e);
-      avisar("No se pudo armar el PDF", `<p>${esc(e.message)}.</p>`);
+      finalListo(false, "No se pudo armar el documento",
+        `<p>${esc(e.message)}.</p><p>No se envió nada. Puedes volver e intentar de nuevo.</p>`,
+        [{ texto: "Volver al formulario", principal: true, hace: cerrarPantallaFinal }]);
     } finally {
       btn.disabled = false;
       btn.textContent = textoBoton;
@@ -3782,9 +3863,10 @@
       $$("#dias button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.dias === dias)));
     }
     llenarComunas((d.campos || {}).pre_region, (d.campos || {}).pre_comuna);
-    /* El modo guardado no se restaura si no calza con el aparato: la misma
-       solicitud empezada en el teléfono se sigue en el computador. */
-    if (d.modo) modo = (d.modo === "dedo" && !ESTACTIL) ? "esquinas" : d.modo;
+    /* El modo guardado no se restaura: ya no es un ajuste que la persona
+       dejó puesto, sino la forma que eligió para el potrero anterior. Cada
+       potrero empieza de nuevo, y empieza en punto por punto. */
+    modo = "esquinas";
     cambiarTipo(d.tipo || "persona");
     cambiarEstanque(d.estanque);
     if (d.via) cambiarVia(d.via);
