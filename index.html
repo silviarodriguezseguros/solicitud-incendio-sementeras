@@ -19,6 +19,9 @@
     --fondo: #e8e9ec;
     --panel: #ffffff;
     --borde: #d5d8dd;
+    /* Para contornos que tienen que sobrevivir al sol: la norma pide 3:1 para
+       el borde de un control, y #d5d8dd da 1,43 contra el blanco. */
+    --borde-marcado: #8b94a0;
     --texto: #1f2328;
     --texto-2: #5c616a;
     --accion: #1f2328;
@@ -39,7 +42,7 @@
     /* 16 y no 15: en teléfono la base de lectura no puede bajar de 16, que es
        además el tamaño con el que iOS deja de hacer zoom al tocar un campo.
        Todo lo demás se acomoda alrededor de esta base. */
-    font-size: 16px; line-height: 1.45;
+    font-size: 1rem; line-height: 1.45;
     padding: 0 0 96px;
   }
   .hoja {
@@ -70,13 +73,15 @@
      más chico que el título del paso. La jerarquía quedaba invertida. En un
      formulario por pasos el encabezado que manda es el del paso; éste es sólo
      el nombre del documento, así que baja de tono en vez de competir. */
+  /* El nombre del documento es un rótulo, no el encabezado: el que manda es
+     el título del paso, veinte píxeles más abajo y a 20 px. Va en el mismo
+     tamaño que las etiquetas de los campos, que es el rol que cumple. */
   h1 {
-    font-size: 13.5px; line-height: 1.35; margin: 12px 0 0;
+    font-size: 0.8125rem; line-height: 1.35; margin: 12px 0 0;
     font-weight: 500; color: var(--texto-2); letter-spacing: .01em;
   }
   @media (min-width: 860px) {
     .cab img { height: 42px; }
-    h1 { font-size: 15px; }
   }
 
   /* ---------- Pie ---------- */
@@ -84,68 +89,157 @@
     margin-top: 30px; border-top: 1px solid var(--borde); padding-top: 14px;
   }
   .info-seguro summary {
-    font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--texto);
+    font-size: 0.8438rem; font-weight: 600; cursor: pointer; color: var(--texto);
     padding: 6px 0;   /* medía 20 px de alto: por debajo del mínimo para el dedo */
   }
-  .info-seguro p { margin: 9px 0 0; font-size: 13px; color: var(--texto-2); }
+  .info-seguro p { margin: 9px 0 0; font-size: 0.8125rem; color: var(--texto-2); }
   .pie-corredora {
-    margin: 16px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--texto-2);
+    margin: 16px 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--texto-2);
+    /* El correo de la corredora es una sola palabra de 33 letras. Con el texto
+       del teléfono al 200% no cabía y empujaba la página diez píxeles hacia el
+       lado: toda la pantalla quedaba con desplazamiento horizontal. */
+    overflow-wrap: anywhere;
   }
 
   /* ---------- Secciones ---------- */
   .seccion { margin-top: 26px; break-inside: avoid; }
+  /* El título del paso vive ahora en la barra de arriba, así que la sección
+     ya no empieza con un encabezado y no necesita tanto aire por encima. */
+  .seccion.paso { margin-top: 14px; }
 
   /* ---------- Pasos ----------
      El formulario era una pared de 4.517 px: cinco pantallas y media de
-     teléfono con todo a la vista. Las secciones ya venían numeradas, así que
-     se muestran de a una y el número lo lleva esta barra. */
-  /* Se queda pegada arriba: en un formulario por pasos, saber en cuál vas no
-     puede depender de volver al principio de la página. */
+     teléfono con todo a la vista. Ahora se muestra un paso por pantalla.
+
+     Esta barra era una rayita gris de 4 px con el texto "Paso 1 de 7" al lado.
+     Decía en cuál ibas y nada más: ni qué habías hecho, ni qué faltaba, ni
+     dejaba volver. Ahora son siete círculos numerados; el que ya se hizo se
+     toca para volver a él.
+
+     El estado no va sólo en el color, porque con sol en la pantalla el color
+     es lo primero que se pierde: el hecho lleva un visto, el actual lleva un
+     anillo y el que falta va en hueco.
+
+     El título del paso se mudó acá adentro. Antes se escribía dos veces —en
+     esta barra y otra vez como encabezado de la sección, treinta píxeles más
+     abajo— y ahora que vive arriba se queda a la vista mientras se baja. */
   .pasos {
     position: sticky; top: 0; z-index: 20;
-    margin: 16px -18px 0; padding: 10px 18px 9px;
+    --pasos-n: 7;
+    /* El círculo crece con la letra, pero tiene tope: siete tienen que caber
+       de lado a lado. 9vw es lo que da el ancho de la pantalla; 1.875rem
+       (30 px con la letra normal) es lo que se ve bien cuando sobra sitio. */
+    --pasos-d: min(1.875rem, 9vw);
+    margin: 14px -18px 0; padding: 8px 18px 10px;
     background: var(--panel); border-bottom: 1px solid var(--borde);
   }
-  @media (min-width: 860px) { .pasos { margin: 16px -38px 0; padding: 10px 38px 9px; } }
-  .pasos-barra {
-    height: 4px; border-radius: 999px; background: var(--borde); overflow: hidden;
+  @media (min-width: 860px) { .pasos { margin: 16px -38px 0; padding: 10px 38px 12px; } }
+
+  .pasos-riel { position: relative; }
+  /* En una pantalla ancha, siete círculos repartidos en 745 px quedan solos,
+     unidos por rayas larguísimas. La fila tiene un ancho propio. */
+  @media (min-width: 860px) { .pasos-riel { max-width: 520px; } }
+  /* La línea va de centro a centro del primer y el último círculo: media
+     celda por lado. Las celdas son iguales, así que media celda es 50%/n. */
+  .pasos-riel::before, .pasos-avance {
+    content: ""; position: absolute; top: calc(50% - 1px); height: 2px; border-radius: 2px;
+    left: calc(50% / var(--pasos-n));
   }
-  .pasos-barra i {
-    display: block; height: 100%; width: 0; background: var(--tinta);
+  .pasos-riel::before { right: calc(50% / var(--pasos-n)); background: var(--borde); }
+  .pasos-avance {
+    width: 0; background: var(--tinta);
     transition: width .18s cubic-bezier(.22, 1, .36, 1);
   }
+  .pasos-lista {
+    list-style: none; margin: 0; padding: 0; display: flex; position: relative;
+  }
+  .pasos-lista > li { flex: 1 1 0; display: flex; justify-content: center; min-width: 0; }
+  /* El círculo se ve de 30 px, pero lo que se toca es toda la celda: en un
+     teléfono de 375 son 48 × 44, bastante para un pulgar con guante. */
+  .pasos-lista button {
+    width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: none;
+    -webkit-appearance: none; appearance: none;
+    display: flex; align-items: center; justify-content: center;
+    font: inherit; cursor: pointer; border-radius: 8px;
+  }
+  .pasos-lista button:disabled { cursor: default; }
+  .pasos-punto {
+    position: relative; z-index: 1;
+    width: var(--pasos-d); height: var(--pasos-d); border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--pasos-d) * .47); font-weight: 600; font-variant-numeric: tabular-nums;
+    background: var(--panel); border: 1.5px solid var(--borde-marcado); color: var(--texto-2);
+    transition: background .18s cubic-bezier(.22, 1, .36, 1),
+                border-color .18s cubic-bezier(.22, 1, .36, 1),
+                color .18s cubic-bezier(.22, 1, .36, 1);
+  }
+  .pasos-punto svg {
+    width: calc(var(--pasos-d) * .5); height: calc(var(--pasos-d) * .5);
+    fill: none; stroke: currentColor;
+    stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .pasos-lista button[data-estado="hecho"] .pasos-punto {
+    background: var(--tinta); border-color: var(--tinta); color: #fff;
+  }
+  /* El más lejos al que se llegó, cuando se volvió atrás a corregir algo: se
+     puede tocar para regresar, pero todavía no está hecho, así que ni visto ni
+     relleno. Va en hueco con el contorno de tinta, que es lo que distingue en
+     esta página lo que responde de lo que no. */
+  .pasos-lista button[data-estado="abierto"] .pasos-punto {
+    border-color: var(--tinta); color: var(--texto); border-width: 2px;
+  }
+  /* El anillo: el blanco de en medio separa el aro del círculo para que no se
+     lean como una sola mancha. */
+  .pasos-lista button[data-estado="ahora"] .pasos-punto {
+    background: var(--tinta); border-color: var(--tinta); color: #fff;
+    box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--tinta);
+  }
+  /* Lo que falta no responde a nada; lo hecho sí. */
+  @media (hover: hover) {
+    .pasos-lista button[data-estado="hecho"]:hover .pasos-punto { background: var(--regla); }
+  }
+  .pasos-lista button:focus-visible { outline: 2px solid var(--foco); outline-offset: -1px; }
+
   /* Con el movimiento reducido el cambio ocurre igual, sólo que de inmediato:
-     no se apaga el estado, se apaga el viaje. Cubre las tres transiciones del
-     formulario, no sólo la barra de avance. */
+     no se apaga el estado, se apaga el viaje. Cubre las transiciones del
+     formulario, no sólo la del avance. */
   @media (prefers-reduced-motion: reduce) {
-    .pasos-barra i, .btn, input, select, textarea { transition: none; }
+    .pasos-avance, .pasos-punto, .btn, input, select, textarea { transition: none; }
   }
-  .pasos-texto { margin: 6px 0 0; font-size: 13.5px; color: var(--texto-2); }
-  .pasos-texto b { color: var(--texto); font-weight: 600; }
-  .seccion > h2 {
-    /* 18 px: antes medía 14 y el texto que la persona escribe mide 16, así que
-       el título de la sección pesaba menos que el dato de abajo. */
-    font-size: 18px; font-weight: 700; margin: 0 0 3px;
-    text-transform: uppercase; letter-spacing: .04em;
+
+  /* El título del paso. Estaba en VERSALITAS y las versalitas se leen más
+     lento: se quitan las formas altas y bajas de las letras, que es por donde
+     se reconoce una palabra de un vistazo. Acá se lee de pie y apurado. */
+  .paso-titulo {
+    /* 20 y no 18: contra los 16 del texto que se escribe, 18 daba un salto de
+       1,13 y dos tamaños tan cerca no se leen como dos niveles distintos.
+       20 es exactamente un paso de 1,25 y el título por fin pesa. */
+    font-size: 1.25rem; font-weight: 700; line-height: 1.25;
+    margin: 9px 0 0; letter-spacing: -.01em;
   }
-  .seccion > .nota { margin: 0 0 12px; font-size: 14.5px; color: var(--texto-2); }
+  .seccion > .nota { margin: 0 0 12px; font-size: 0.9062rem; color: var(--texto-2); }
   .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 10px; }
   .campos.tres { grid-template-columns: 1fr 1fr 1fr; }
   @media (max-width: 640px) { .campos, .campos.tres { grid-template-columns: 1fr; } }
   .celda { display: grid; gap: 4px; min-width: 0; }
   .celda.ancho { grid-column: 1 / -1; }
-  .celda > span { font-size: 13px; color: var(--etiqueta); font-weight: 500; }
-  .celda .pista { font-size: 13px; color: var(--texto-2); font-weight: 400; }
+  .celda > span { font-size: 0.8125rem; color: var(--etiqueta); font-weight: 500; }
+  .celda .pista { font-size: 0.8125rem; color: var(--texto-2); font-weight: 400; }
 
   input[type=text], input[type=email], input[type=tel], input[type=date],
   input[type=number], select, textarea {
-    width: 100%; font: inherit; font-size: 16px; color: var(--texto);
+    width: 100%; font: inherit; font-size: 1rem; color: var(--texto);
     background: var(--campo); border: 1px solid var(--borde); border-radius: 8px;
-    padding: 0 10px; height: 46px; -webkit-appearance: none; appearance: none;
+    padding: 0 10px; min-height: 2.875rem; -webkit-appearance: none; appearance: none;
   }
-  textarea { height: auto; min-height: 80px; padding: 9px 10px; line-height: 1.45; resize: vertical; }
+  textarea { min-height: 5rem; padding: 9px 10px; line-height: 1.45; resize: vertical; }
   select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%235c616a' stroke-width='1.7'/></svg>");
            background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  /* El gris que pone el navegador por su cuenta (#757575) da 4,14 contra el
+     fondo del campo: por debajo del mínimo, y los ejemplos del RUT y de las
+     coordenadas son justo lo que hay que poder leer. Va escrito, y con
+     opacity:1 porque Firefox se lo baja solo. */
+  ::placeholder { color: var(--texto-2); opacity: 1; }
   input:focus, select:focus, textarea:focus {
     outline: none; background: var(--campo-foco); border-color: var(--foco);
     box-shadow: 0 0 0 3px rgba(45,99,200,.16);
@@ -175,15 +269,24 @@
   }
   .sugerencias[hidden] { display: none; }
   .sugerencias li {
-    padding: 10px 11px; border-radius: 7px; font-size: 14.5px; cursor: pointer; line-height: 1.3;
+    padding: 10px 11px; border-radius: 7px; font-size: 0.9062rem; cursor: pointer; line-height: 1.3;
   }
-  .sugerencias li small { display: block; font-size: 12.5px; color: var(--texto-2); }
+  .sugerencias li small { display: block; font-size: 0.8125rem; color: var(--texto-2); }
   .sugerencias li:hover { background: var(--campo); }
-  .sugerencias li.aviso { color: var(--texto-2); cursor: default; font-size: 13.5px; }
+  .sugerencias li.aviso { color: var(--texto-2); cursor: default; font-size: 0.8438rem; }
+
+  /* ---------- Elegir entre dos caminos ----------
+     Una pregunta con su rótulo encima, para que el grupo de píldoras tenga
+     nombre: un par de botones sueltos no dice qué se está eligiendo. */
+  .eleccion { margin-bottom: 4px; }
+  .eleccion-rotulo {
+    display: block; margin-bottom: 7px;
+    font-size: 0.8125rem; color: var(--etiqueta); font-weight: 500;
+  }
 
   .pildoras { display: flex; flex-wrap: wrap; gap: 8px; }
   .pildoras button {
-    font: inherit; font-size: 16px; cursor: pointer; height: 46px; padding: 0 18px;
+    font: inherit; font-size: 1rem; cursor: pointer; min-height: 2.875rem; padding: 0 18px;
     border: 1px solid var(--borde); border-radius: 999px; background: #fff; color: var(--texto);
   }
   .pildoras button[aria-pressed="true"] {
@@ -205,28 +308,28 @@
   .potrero .campos.tres > .celda { grid-column: span 2; }
   /* Nombre y cultivo comparten la primera fila. */
   .potrero .campos.tres > .celda.media { grid-column: span 3; }
-  .potrero .campos.tres input, .potrero .campos.tres select { height: 42px; }
-  .potrero .celda > span { font-size: 12.5px; line-height: 1.2; white-space: nowrap; }
+  .potrero .campos.tres input, .potrero .campos.tres select { min-height: 2.625rem; }
+  .potrero .celda > span { font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; }
   .potrero .rango {
-    grid-column: 1 / -1; margin: -2px 0 0; font-size: 12.5px; color: var(--texto-2);
+    grid-column: 1 / -1; margin: -2px 0 0; font-size: 0.8125rem; color: var(--texto-2);
   }
   .potrero .rango:empty { display: none; }
   .potrero .fila-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  .potrero .fila-cab b { font-size: 13px; }
+  .potrero .fila-cab b { font-size: 0.8125rem; }
   /* Objetivos de al menos 44 px: se usa con el dedo, y muchas veces con
      dedos de gente mayor. */
   .potrero .quitar {
-    font: inherit; font-size: 13.5px; background: none; border: 0; color: var(--alerta);
+    font: inherit; font-size: 0.8438rem; background: none; border: 0; color: var(--alerta);
     cursor: pointer; padding: 0 4px; min-height: 44px; text-decoration: underline;
   }
   .potrero .monto {
     margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--borde);
-    font-size: 13.5px; display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 0.8438rem; display: flex; justify-content: space-between; align-items: baseline;
   }
-  .potrero .monto b { font-size: 16px; }
+  .potrero .monto b { font-size: 1rem; }
   .btn {
-    height: 46px; padding: 0 18px; border: 1px solid var(--borde); border-radius: 8px;
-    background: #fff; color: var(--texto); font: inherit; font-size: 15px; font-weight: 500;
+    min-height: 2.875rem; padding: 0 18px; border: 1px solid var(--borde); border-radius: 8px;
+    background: #fff; color: var(--texto); font: inherit; font-size: 0.9375rem; font-weight: 500;
     display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
   }
   .btn.principal { background: var(--accion); border-color: var(--accion); color: #fff; font-weight: 600; }
@@ -237,14 +340,24 @@
   }
   .total .linea {
     display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-    padding: 11px 14px; border-bottom: 1px solid var(--borde); font-size: 14px;
+    padding: 11px 14px; border-bottom: 1px solid var(--borde); font-size: 0.875rem;
   }
   .total .linea:last-child { border-bottom: 0; }
-  .total .linea.fuerte { background: #f4f5f7; font-weight: 700; font-size: 16px; }
-  .total .linea small { display: block; font-weight: 400; font-size: 12.5px; color: var(--texto-2); }
+  .total .linea.fuerte { background: #f4f5f7; font-weight: 700; font-size: 1rem; }
+  .total .linea small { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--texto-2); }
+  /* El seguro se cobra en UF, pero nadie tiene en la cabeza cuánto vale la UF
+     parado en el potrero. El peso va debajo de la cifra, más callado, porque
+     la cifra que manda sigue siendo la de HDI. */
+  .total .cifra { text-align: right; }
+  .total .cifra b { display: block; }
+  .total .cifra small { white-space: nowrap; }
+  .uf-del-dia {
+    margin: 0; padding: 8px 14px; font-size: 0.8125rem; color: var(--texto-2);
+    background: #f4f5f7; border-top: 1px solid var(--borde);
+  }
 
   .aviso {
-    margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px;
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 0.8438rem;
     background: var(--aviso); border: 1px solid #e6d79a;
   }
   .aviso b { display: block; margin-bottom: 3px; }
@@ -253,7 +366,7 @@
   /* ---------- Croquis ---------- */
   .croquis-caja { border: 1.5px dashed var(--borde); border-radius: 12px; padding: 18px; text-align: center; }
   .croquis-caja img { max-width: 100%; max-height: 260px; border-radius: 8px; display: block; margin: 0 auto 10px; }
-  .croquis-caja p { margin: 8px 0 0; font-size: 13px; color: var(--texto-2); }
+  .croquis-caja p { margin: 8px 0 0; font-size: 0.8125rem; color: var(--texto-2); }
 
   /* ---------- Mapa ---------- */
   #zona-mapa { position: relative; }
@@ -284,10 +397,10 @@
   }
   .cinta.arriba { padding-top: 10px; padding-top: calc(10px + env(safe-area-inset-top)); }
   .cinta.abajo { padding-bottom: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
-  .cinta .marcador { font-size: 13px; color: #aeb6bf; min-width: 0; flex: 1 1 auto; }
-  .cinta .marcador b { display: block; color: #fff; font-size: 17px; }
+  .cinta .marcador { font-size: 0.8125rem; color: #aeb6bf; min-width: 0; flex: 1 1 auto; }
+  .cinta .marcador b { display: block; color: #fff; font-size: 1.0625rem; }
   .cinta .btn {
-    background: #262d35; border-color: #3a434e; color: #fff; height: 44px; font-size: 14px;
+    background: #262d35; border-color: #3a434e; color: #fff; min-height: 2.75rem; font-size: 0.875rem;
   }
   /* Sobre el mapa oscuro la acción va en blanco, que es el equivalente de la
      tinta del resto del sitio. El verde petróleo queda sólo para la selección. */
@@ -296,14 +409,14 @@
   .cinta .btn:disabled { opacity: .4; }
   .cinta .crece { flex: 1 1 auto; }
   .cinta .volver {
-    background: none; border: 0; padding: 0 4px 0 0; font-size: 15px; font-weight: 600;
+    background: none; border: 0; padding: 0 4px 0 0; font-size: 0.9375rem; font-weight: 600;
     flex: none; gap: 4px;
   }
   .cinta .redondo {
-    width: 44px; padding: 0; flex: none; border-radius: 50%; font-size: 19px; line-height: 1;
+    width: 2.75rem; padding: 0; flex: none; border-radius: 50%; font-size: 1.1875rem; line-height: 1;
   }
   .cinta .marcador { text-align: right; }
-  .cinta .con-icono { flex: none; gap: 7px; padding: 0 13px; font-size: 13.5px; }
+  .cinta .con-icono { flex: none; gap: 7px; padding: 0 13px; font-size: 0.8438rem; }
 
   /* Iconos dibujados, no emoji: el emoji cambia de forma en cada teléfono
      y en algunos sale a color, que acá no significa nada. */
@@ -318,7 +431,7 @@
   .cinta.arriba { padding-bottom: 8px; }
   .cinta.buscador { padding-top: 8px; padding-bottom: 10px; gap: 6px; }
   .buscador input {
-    flex: 1 1 auto; min-width: 0; height: 44px; font-size: 16px;
+    flex: 1 1 auto; min-width: 0; min-height: 2.75rem; font-size: 1rem;
     background: #262d35; border: 1px solid #3a434e; color: #fff; border-radius: 8px; padding: 0 12px;
   }
   .buscador input::placeholder { color: #8b94a0; }
@@ -330,10 +443,10 @@
   }
   .resultados[hidden] { display: none; }
   .resultados li {
-    padding: 11px 12px; border-radius: 8px; color: #e6e9ec; font-size: 14px;
+    padding: 11px 12px; border-radius: 8px; color: #e6e9ec; font-size: 0.875rem;
     cursor: pointer; border: 1px solid #262d35; margin-bottom: 6px; line-height: 1.35;
   }
-  .resultados li small { display: block; color: #8b94a0; font-size: 12.5px; }
+  .resultados li small { display: block; color: #8b94a0; font-size: 0.8125rem; }
   .resultados li.aviso { cursor: default; color: #aeb6bf; }
 
   .total-turnos { flex: none; color: #aeb6bf; white-space: nowrap; letter-spacing: .04em; }
@@ -345,11 +458,11 @@
     border-radius: 999px; padding: 3px;
   }
   .segmento button {
-    font: inherit; font-size: 13.5px; height: 38px; padding: 0 13px; cursor: pointer;
+    font: inherit; font-size: 0.8438rem; min-height: 2.375rem; padding: 0 13px; cursor: pointer;
     border: 0; border-radius: 999px; background: none; color: #aeb6bf;
     display: inline-flex; align-items: center; gap: 5px;
   }
-  .segmento .ico { font-size: 15px; line-height: 1; }
+  .segmento .ico { font-size: 0.9375rem; line-height: 1; }
   .segmento button[aria-pressed="true"] { background: #fff; color: #11161b; font-weight: 600; }
 
   /* Fila de turnos: qué potrero toca marcar y cuáles ya están.
@@ -358,7 +471,7 @@
   .rotulo-turnos {
     display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
     padding: 3px 15px 7px; background: #11161b; flex: none;
-    font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: #8b94a0;
+    font-size: 0.8125rem; letter-spacing: .08em; text-transform: uppercase; color: #8b94a0;
   }
   .rotulo-turnos > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .turnos {
@@ -369,8 +482,8 @@
      Si el estado agregara un visto adentro, el ancho cambiaría y con diez
      potreros la fila quedaría desprolija. El estado va en el color. */
   .turnos button {
-    font: inherit; font-size: 15px; font-weight: 600; flex: none; cursor: pointer;
-    width: 40px; height: 40px; padding: 0; border-radius: 50%;
+    font: inherit; font-size: 0.9375rem; font-weight: 600; flex: none; cursor: pointer;
+    width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     border: 1.5px solid #3a434e; background: #1b222a; color: #8b94a0;
     font-variant-numeric: tabular-nums;
@@ -393,34 +506,51 @@
     /* Por encima de los paneles de Leaflet (400) y de sus controles (800). */
     z-index: 1000; pointer-events: none; margin: 0;
     background: rgba(20, 26, 32, .86); color: #fff;
-    font-size: 14px; line-height: 1.35; padding: 11px 15px;
+    font-size: 0.875rem; line-height: 1.35; padding: 11px 15px;
     display: flex; align-items: baseline; gap: 10px;
   }
-  .pista-flotante b { margin-left: auto; font-size: 17px; white-space: nowrap; }
+  .pista-flotante b { margin-left: auto; font-size: 1.0625rem; white-space: nowrap; }
   .pista-flotante[hidden] { display: none; }
 
-  /* El zoom baja para no quedar debajo de la banda. */
-  #zona-mapa.completa .leaflet-top.leaflet-left { margin-top: 46px; }
+  /* El zoom baja para no quedar debajo de la banda. El alto era fijo, 46 px,
+     que es lo que mide la banda con una sola línea: con dos —y con dos
+     termina apenas el nombre del potrero es largo— el "+" quedaba debajo y no
+     se podía alejar el mapa. Ahora el alto lo mide el propio guion. */
+  #zona-mapa.completa .leaflet-top.leaflet-left {
+    margin-top: calc(var(--alto-pista, 46px) + 10px);
+  }
+  /* El zoom viene de Leaflet a 26 px de lado. Esto se usa con el pulgar y
+     muchas veces con guantes: se sube a 40, que es lo que mide todo lo demás
+     que se toca en esta pantalla. */
+  #mapa .leaflet-control-zoom a {
+    width: 2.5rem; height: 2.5rem; line-height: 2.5rem; font-size: 1.375rem;
+  }
   /* El crédito de Esri se queda —es obligatorio— pero discreto. */
+  /* El crédito es obligatorio, pero al 72% de blanco sobre la foto satelital
+     el enlace quedaba en 3,83:1 y no se leía. Con el fondo casi opaco sube a
+     4,9, que es lo que pide la norma, y sigue siendo discreto. */
   #mapa .leaflet-control-attribution {
-    font-size: 10px; background: rgba(255,255,255,.72); padding: 1px 5px;
+    font-size: 0.625rem; background: rgba(255,255,255,.95); padding: 1px 5px;
   }
   .mapa-ayuda {
-    margin-top: 10px; font-size: 13px; color: var(--texto-2);
+    margin-top: 10px; font-size: 0.8125rem; color: var(--texto-2);
     background: #f4f6f8; border-radius: 8px; padding: 10px 12px;
   }
   .mapa-ayuda.activa { background: var(--aviso); color: var(--texto); border: 1px solid #e6d79a; }
   .siembras { margin-top: 12px; display: grid; gap: 8px; }
   .siembra {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; font-size: 14px;
+    border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; font-size: 0.875rem;
   }
   .siembra .punto { width: 12px; height: 12px; border-radius: 3px; flex: none; }
   .siembra .has { font-weight: 700; }
-  .siembra select { height: 38px; font-size: 14px; flex: 1 1 150px; min-width: 0; }
-  .siembra .quitar { font: inherit; font-size: 13px; background: none; border: 0;
-                     color: var(--alerta); cursor: pointer; text-decoration: underline; }
-  .sin-mapa { font-size: 13px; color: var(--texto-2); margin-top: 14px; }
+  .siembra select { min-height: 2.375rem; font-size: 0.875rem; flex: 1 1 150px; min-width: 0; }
+  /* Medía 46 × 21: el borrado de un dibujo hecho a dedo, en un objetivo más
+     bajo que el mínimo. Ahora ocupa el alto de la fila, como el del potrero. */
+  .siembra .quitar { font: inherit; font-size: 0.8125rem; background: none; border: 0;
+                     color: var(--alerta); cursor: pointer; text-decoration: underline;
+                     min-height: 2.75rem; padding: 0 4px; }
+  .sin-mapa { font-size: 0.8125rem; color: var(--texto-2); margin-top: 14px; }
   .sin-mapa .btn { display: flex; margin: 8px auto 0; }
 
   /* ---------- Confirmación ---------- */
@@ -429,12 +559,12 @@
      pulgar en el campo. La etiqueta también es tocable, pero la casilla
      misma tiene que poder apretarse sin apuntar. */
   .confirmo input { width: 26px; height: 26px; flex: none; margin-top: 1px; accent-color: var(--ok); }
-  .confirmo label { font-size: 14px; }
+  .confirmo label { font-size: 0.875rem; }
   /* .pista sólo tenía estilo dentro de .celda: en una casilla salía del mismo
      tamaño que la etiqueta y dejaba de leerse como ayuda. */
   .confirmo .pista {
     display: block; margin-top: 3px;
-    font-size: 12.5px; font-weight: 400; color: var(--texto-2);
+    font-size: 0.8125rem; font-weight: 400; color: var(--texto-2);
   }
 
   /* ---------- Repaso antes de firmar ---------- */
@@ -449,25 +579,28 @@
   .repaso .fila:last-child { border-bottom: 0; }
   .repaso .fila > div { flex: 1 1 auto; min-width: 0; }
   .repaso .et {
-    display: block; font-size: 13px; color: var(--texto-2); margin-bottom: 1px;
+    display: block; font-size: 0.8125rem; color: var(--texto-2); margin-bottom: 1px;
   }
-  .repaso .v { font-size: 15px; color: var(--texto); }
+  .repaso .v { font-size: 0.9375rem; color: var(--texto); }
   .repaso .v b { font-weight: 600; }
   .repaso .cambiar {
     flex: none; align-self: center;
-    font: inherit; font-size: 14px; background: none; border: 0;
+    font: inherit; font-size: 0.875rem; background: none; border: 0;
     color: var(--foco); text-decoration: underline; cursor: pointer;
     padding: 11px 2px; min-height: 44px;
   }
   .repaso .plata { background: var(--campo); }
-  .repaso .plata .v { font-size: 17px; font-weight: 700; }
+  .repaso .plata .v { font-size: 1.0625rem; font-weight: 700; }
+  .repaso .en-pesos {
+    display: block; font-size: 0.8125rem; font-weight: 400; color: var(--texto-2);
+  }
 
   /* ---------- Firma ---------- */
   .firma-caja { border: 1px solid var(--regla); border-radius: 10px; background: #fff; }
   canvas { display: block; width: 100%; height: 170px; touch-action: none; border-radius: 10px; }
   .firma-pie { display: flex; justify-content: space-between; align-items: center;
-               padding: 8px 12px; border-top: 1px solid var(--borde); font-size: 13px; color: var(--texto-2); }
-  .firma-pie button { font: inherit; font-size: 13.5px; background: none; border: 0;
+               padding: 8px 12px; border-top: 1px solid var(--borde); font-size: 0.8125rem; color: var(--texto-2); }
+  .firma-pie button { font: inherit; font-size: 0.8438rem; background: none; border: 0;
                       color: var(--foco); cursor: pointer; text-decoration: underline;
                       padding: 0 4px; min-height: 44px; }
 
@@ -491,14 +624,14 @@
      Los botones no se encogen; el monto sí, y si no cabe se recorta antes de
      empujar nada. */
   .barra .resumen {
-    flex: 1 1 0; min-width: 0; font-size: 13px; color: var(--texto-2);
+    flex: 1 1 0; min-width: 0; font-size: 0.8125rem; color: var(--texto-2);
     overflow: hidden;
   }
   .barra .resumen b,
   .barra .resumen span {
     display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .barra .resumen b { color: var(--texto); font-size: 15px; }
+  .barra .resumen b { color: var(--texto); font-size: 0.9375rem; }
   .barra .btn { flex: none; }
   /* La acción principal va siempre pegada a la derecha, aunque sea lo único
      que haya en la barra. */
@@ -507,9 +640,11 @@
   dialog { border: 0; padding: 0; border-radius: 14px; max-width: 420px; width: calc(100% - 32px); }
   dialog::backdrop { background: rgba(22,22,22,.45); }
   .dlg { padding: 22px; }
-  .dlg h2 { margin: 0 0 8px; font-size: 17px; }
-  .dlg p { margin: 0 0 10px; font-size: 14px; color: var(--texto-2); }
-  .dlg ul { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+  /* El título del cuadro es el encabezado de lo que se está mirando, igual
+     que el título del paso: mismo tamaño, no uno más débil. */
+  .dlg h2 { margin: 0 0 8px; font-size: 1.25rem; line-height: 1.25; }
+  .dlg p { margin: 0 0 10px; font-size: 0.875rem; color: var(--texto-2); overflow-wrap: anywhere; }
+  .dlg ul { margin: 0 0 12px; padding-left: 20px; font-size: 0.875rem; overflow-wrap: anywhere; }
   .dlg .acciones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
   .dlg .elegir { display: grid; gap: 8px; margin-top: 4px; }
   .dlg .opcion {
@@ -519,12 +654,12 @@
     transition: border-color var(--paso), background var(--paso);
   }
   .dlg .opcion:hover { border-color: var(--accion); background: var(--campo); }
-  .dlg .opcion b { font-size: 15px; }
-  .dlg .opcion span { font-size: 13px; color: var(--texto-2); line-height: 1.35; }
+  .dlg .opcion b { font-size: 0.9375rem; }
+  .dlg .opcion span { font-size: 0.8125rem; color: var(--texto-2); line-height: 1.35; }
 
   .simulacion {
     background: #1f2328; color: #fff; text-align: center;
-    font-size: 12.5px; padding: 8px 16px; letter-spacing: .02em;
+    font-size: 0.8125rem; padding: 8px 16px; letter-spacing: .02em;
   }
   .simulacion b { color: #ffd98a; }
 
@@ -636,6 +771,12 @@
     letter-spacing: .04em; text-align: center; font-size: 2.4mm;
   }
   .hoja-pdf .mini td.n { text-align: right; }
+  /* Lo que declaró sobre el estanque, dentro del mismo recuadro de la
+     exigencia. En bloque aparte para que se lea de un vistazo: de esto
+     depende un 10% del deducible. Nombre propio, no vale "declara". */
+  /* Va en negrita y en la misma corrida de texto: en bloque aparte costaba
+     2,75 mm y la hoja 1 con seis potreros tiene menos de 2 de holgura. */
+  .hoja-pdf .declara-estanque { font-weight: 700; }
   .hoja-pdf .caja {
     border: .25mm solid #1c1c1c; padding: 1.3mm 2mm; font-size: 2.4mm; line-height: 1.33;
   }
@@ -673,22 +814,37 @@
 
   <h1>Solicitud de Seguro de Incendio de Sementeras</h1>
 
-  <div class="pasos">
-    <div class="pasos-barra"><i id="pasos-avance"></i></div>
-    <p class="pasos-texto"><b id="pasos-num">Paso 1 de 7</b> · <span id="pasos-tit"></span></p>
-  </div>
+  <nav class="pasos" aria-label="Avance de la solicitud">
+    <div class="pasos-riel">
+      <span class="pasos-avance" id="pasos-avance" aria-hidden="true"></span>
+      <ol class="pasos-lista" id="pasos-lista"></ol>
+    </div>
+    <h2 class="paso-titulo" id="paso-titulo"></h2>
+  </nav>
 
   <!-- 1 -->
-  <section class="seccion paso">
-    <h2>Quién se asegura</h2>
+  <section class="seccion paso" data-titulo="Quién se asegura" aria-labelledby="paso-titulo">
+    <!-- La pregunta se hace una vez, en voz alta, y después el formulario
+         muestra sólo lo que corresponde. Antes el primer campo decía "Nombre o
+         razón social" y el segundo "Apellido paterno — vacío si es empresa":
+         tres casillas y una explicación para que la persona dedujera sola en
+         cuál de los dos casos estaba. Eso es trabajo del formulario. -->
+    <div class="eleccion">
+      <span class="eleccion-rotulo" id="rot-tipo">El seguro va a nombre de</span>
+      <div class="pildoras" id="tipo-asegurado" role="group" aria-labelledby="rot-tipo">
+        <button type="button" data-tipo="persona" aria-pressed="true">Una persona</button>
+        <button type="button" data-tipo="empresa" aria-pressed="false">Una empresa</button>
+      </div>
+    </div>
+
     <div class="campos">
-      <label class="celda ancho"><span>Nombre o razón social</span>
-        <input type="text" id="ase_nombre" maxlength="50" autocomplete="name" required></label>
-      <label class="celda"><span>Apellido paterno <span class="pista">— vacío si es empresa</span></span>
+      <label class="celda ancho"><span id="et-nombre">Nombres</span>
+        <input type="text" id="ase_nombre" maxlength="50" autocomplete="given-name" required></label>
+      <label class="celda solo-persona"><span>Apellido paterno</span>
         <input type="text" id="ase_apat" maxlength="50" autocomplete="family-name"></label>
-      <label class="celda"><span>Apellido materno</span>
+      <label class="celda solo-persona"><span>Apellido materno</span>
         <input type="text" id="ase_amat" maxlength="50"></label>
-      <label class="celda"><span>RUT</span>
+      <label class="celda"><span id="et-rut">RUT</span>
         <input type="text" id="ase_rut" inputmode="text" placeholder="12.345.678-9" required></label>
       <label class="celda"><span>Teléfono</span>
         <input type="tel" id="ase_fono" inputmode="tel" placeholder="+56 9 ..."></label>
@@ -700,8 +856,10 @@
         <input type="text" id="ase_num" maxlength="10" placeholder="s/n"></label>
       <label class="celda"><span>Depto., casa u otro</span>
         <input type="text" id="ase_depto" maxlength="15"></label>
+      <!-- La comuna del asegurado no mueve el precio —la del predio sí—, así
+           que acá basta con sugerir mientras escribe, sin pedir la región. -->
       <label class="celda"><span>Comuna</span>
-        <input type="text" id="ase_comuna" maxlength="50"></label>
+        <input type="text" id="ase_comuna" maxlength="50" list="comunas-cl" autocomplete="off"></label>
     </div>
 
     <!-- Era una sección entera con dos campos siempre a la vista, para algo
@@ -720,28 +878,28 @@
   </section>
 
   <!-- 3 -->
-  <section class="seccion paso">
-    <h2>El predio</h2>
+  <section class="seccion paso" data-titulo="El predio" aria-labelledby="paso-titulo">
     <div class="campos">
       <label class="celda ancho"><span>Nombre del predio o predios</span>
         <input type="text" id="pre_nombre" required></label>
+      <!-- Primero la región y después la comuna, que es como se ubica un
+           predio: del país hacia adentro. Las dos listas van escritas en esta
+           misma página, no se piden a ningún servicio: de la comuna sale el
+           precio del seguro y el precio no puede depender de que haya señal
+           en el potrero. -->
+      <label class="celda"><span>Región del predio</span>
+        <select id="pre_region" required>
+          <option value="">Elegir…</option>
+        </select></label>
+      <label class="celda"><span>Comuna del predio</span>
+        <select id="pre_comuna" required disabled>
+          <option value="">Elige primero la región</option>
+        </select></label>
       <label class="celda ancho sugerible"><span>Dirección del predio</span>
         <input type="text" id="pre_dir" maxlength="60" autocomplete="off">
         <ul class="sugerencias" id="sug-dir" hidden></ul></label>
       <label class="celda"><span>N° del predio <span class="pista">— o s/n</span></span>
         <input type="text" id="pre_num" maxlength="10" placeholder="s/n"></label>
-      <label class="celda sugerible"><span>Comuna del predio</span>
-        <input type="text" id="pre_comuna" autocomplete="off" enterkeyhint="done" required>
-        <ul class="sugerencias" id="sug-comuna" hidden></ul></label>
-      <label class="celda"><span>Región <span class="pista">— se completa sola al elegir la comuna</span></span>
-        <select id="pre_region">
-          <option value="">Elegir…</option>
-          <option>XVI Ñuble</option>
-          <option>VIII Biobío</option>
-          <option>IX La Araucanía</option>
-          <option>V Valparaíso</option>
-          <option>Otra región</option>
-        </select></label>
       <label class="celda"><span>Rol del predio</span>
         <input type="text" id="pre_rol" placeholder="Ej. 123-45"></label>
       <label class="celda"><span>Latitud <span class="pista">— se copia del SII</span></span>
@@ -752,8 +910,7 @@
   </section>
 
   <!-- 5 -->
-  <section class="seccion paso">
-    <h2>Desde cuándo y por cuántos días</h2>
+  <section class="seccion paso" data-titulo="Desde cuándo y por cuántos días" aria-labelledby="paso-titulo">
     <p class="nota">HDI sólo ofrece tres plazos. El plazo cambia la tasa.</p>
     <div class="campos">
       <label class="celda"><span>Fecha de inicio</span>
@@ -769,8 +926,7 @@
   </section>
 
   <!-- 6 -->
-  <section class="seccion paso">
-    <h2>Qué se siembra</h2>
+  <section class="seccion paso" data-titulo="Qué se siembra" aria-labelledby="paso-titulo">
     <p class="nota">Las hectáreas que escribas acá son las que se aseguran: de ellas sale
       el monto y el precio del seguro. En el paso siguiente vas a marcar los potreros en
       el mapa para el croquis, y si lo marcado no se parece a lo que anotaste te avisa,
@@ -779,9 +935,12 @@
     <button type="button" class="btn" id="btn-potrero">+ Agregar otro potrero</button>
 
     <div class="total" id="total">
-      <div class="linea"><span>Monto asegurado total</span><b id="t-monto">UF 0</b></div>
-      <div class="linea"><span>Deducible que le corresponde<small id="t-grupo">Falta la comuna del predio</small></span><b id="t-deducible">—</b></div>
-      <div class="linea fuerte"><span>Prima estimada<small>Referencial. La cotización oficial la emite HDI.</small></span><b id="t-prima">—</b></div>
+      <div class="linea"><span>Monto asegurado total</span>
+        <span class="cifra"><b id="t-monto">UF 0</b><small id="t-monto-clp" hidden></small></span></div>
+      <div class="linea"><span>Deducible que le corresponde<small id="t-grupo">Falta la comuna del predio</small><small id="t-estanque" hidden></small></span><b id="t-deducible">—</b></div>
+      <div class="linea fuerte"><span>Prima estimada<small>Referencial. La cotización oficial la emite HDI.</small></span>
+        <span class="cifra"><b id="t-prima">—</b><small id="t-prima-clp" hidden></small></span></div>
+      <p class="uf-del-dia" id="uf-del-dia" hidden></p>
     </div>
 
     <div class="aviso" id="aviso-tope" hidden>
@@ -791,8 +950,7 @@
   </section>
 
   <!-- 4 -->
-  <section class="seccion paso">
-    <h2>Dónde está cada potrero</h2>
+  <section class="seccion paso" data-titulo="Dónde está cada potrero" aria-labelledby="paso-titulo">
     <p class="nota">HDI pide siempre un croquis con la ubicación de la siembra. Elige cómo lo vas a entregar.</p>
 
     <div class="pildoras" id="via-croquis" style="margin-bottom:16px">
@@ -819,6 +977,18 @@
           Volver al formulario
         </button>
         <span class="crece"></span>
+        <!-- Lo normal es que esté parado en el potrero: llevarlo ahí de un
+             toque le ahorra buscar su campo a mano en una foto satelital,
+             que desde arriba son todos iguales. Sólo mueve el mapa; la
+             latitud y la longitud no se tocan, porque HDI las pide copiadas
+             del SII y la del teléfono no es la misma. -->
+        <button type="button" class="btn con-icono" id="btn-ubicacion">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.4"/>
+            <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>
+          </svg>
+          Mi ubicación
+        </button>
       </div>
 
       <div class="cinta buscador solo-grande">
@@ -880,26 +1050,44 @@
   </section>
 
   <!-- 7 -->
-  <section class="seccion paso">
-    <h2>Requisito obligatorio</h2>
-    <div class="confirmo">
-      <input type="checkbox" id="estanque">
-      <label for="estanque">Durante todo el período de cosecha habrá en el predio un <b>estanque móvil con mínimo 1.000 litros de agua</b>, una bomba de agua y una manguera de al menos 25 metros.
-      <br><span class="pista">Si no se cumple, HDI aplica un 10% adicional de deducible.</span></label>
+  <!-- Era una casilla que había que marcar sí o sí para poder seguir: quien
+       no va a tener el estanque quedaba trancado, aunque HDI sí acepta el
+       seguro en ese caso y lo que hace es subir el deducible un 10%. Está en
+       sus Términos 2026-2027, en la misma frase que la exigencia. Un
+       formulario que no deja decir la verdad empuja a mentir. -->
+  <section class="seccion paso" data-titulo="El estanque de agua" aria-labelledby="paso-titulo">
+    <p class="nota">HDI exige que durante todo el período de cosecha haya en el predio un
+      <b>estanque móvil con mínimo 1.000 litros de agua</b>, una bomba de agua y una
+      manguera de al menos 25 metros de largo.</p>
+    <div class="eleccion">
+      <span class="eleccion-rotulo" id="rot-estanque">¿Vas a tener ese equipo en el predio?</span>
+      <div class="pildoras" id="grupo-estanque" role="group" aria-labelledby="rot-estanque">
+        <button type="button" data-estanque="si" aria-pressed="false">Sí, lo voy a tener</button>
+        <button type="button" data-estanque="no" aria-pressed="false">No lo voy a tener</button>
+      </div>
+    </div>
+    <div class="aviso" id="aviso-estanque" hidden>
+      <b>El deducible sube un 10%</b>
+      El seguro se puede contratar igual, pero si hay un siniestro HDI descuenta un
+      10% más de la pérdida, además del deducible que ya corresponde por la comuna.
     </div>
   </section>
 
   <!-- 8 -->
-  <section class="seccion paso">
-    <h2>Firma</h2>
+  <section class="seccion paso" data-titulo="Firma" aria-labelledby="paso-titulo">
     <!-- El resumen estaba sólo en el aviso de éxito, o sea después de enviar,
          cuando ya no se puede corregir nada. Acá se lee antes de firmar, que
          es cuando una persona quiere saber qué está firmando. -->
     <div class="repaso" id="repaso"></div>
-    <p class="nota">Si está todo bien, firma con el dedo sobre el recuadro.</p>
+    <p class="nota" id="como-firmar">Si está todo bien, firma con el dedo sobre el recuadro.
+      Con el computador, dibújala con el mouse apretado.</p>
     <div class="firma-caja">
-      <canvas id="firma"></canvas>
-      <div class="firma-pie"><span id="firma-estado">Sin firmar</span><button type="button" id="borrar-firma">Borrar y firmar de nuevo</button></div>
+      <!-- El recuadro es un dibujo: sin nombre ni estado, un lector de
+           pantalla sólo anuncia "imagen" y no hay forma de saber si quedó
+           firmada. El estado del pie se anuncia solo cuando cambia. -->
+      <canvas id="firma" role="img" aria-labelledby="como-firmar"
+              aria-describedby="firma-estado"></canvas>
+      <div class="firma-pie"><span id="firma-estado" role="status">Sin firmar</span><button type="button" id="borrar-firma">Borrar y firmar de nuevo</button></div>
     </div>
     <div class="confirmo">
       <input type="checkbox" id="declaro">
@@ -983,11 +1171,89 @@
 
   // Grupo 1.2 — deducible 25% mínimo UF 200
   const G12 = ["Carahue", "Cholchol", "Chol Chol", "Nueva Imperial", "Nva. Imperial", "Imperial",
-    "Los Sauces", "Lumaco", "Melipeuco", "Puerto Saavedra", "Pto. Saavedra", "P. Saavedra",
+    // HDI la escribe "Pto. Saavedra"; su nombre oficial, y el de la lista de
+    // comunas de más abajo, es "Saavedra" a secas. Sin esta línea la comuna
+    // caía en el grupo 2 y el seguro salía casi la mitad de lo que cobra HDI.
+    "Los Sauces", "Lumaco", "Melipeuco", "Saavedra", "Puerto Saavedra", "Pto. Saavedra", "P. Saavedra",
     "Purén", "Puren", "Traiguén", "Traiguen", "Victoria", "Perquenco", "Lautaro",
     "Arauco", "Cañete", "Contulmo", "Coronel", "Curanilahue", "Lebu", "Los Álamos", "Los Alamos",
     "Penco", "Quillón", "Quillon", "San Pedro de la Paz", "Tirúa", "Tirua", "Tomé", "Tome",
     "Concón", "Concon", "San Antonio", "Valparaíso", "Valparaiso", "Viña del Mar", "Vina del Mar"];
+
+  /* ---------- Regiones y comunas ----------
+     Van escritas acá, no se piden a ningún servicio de afuera. De la comuna
+     sale el grupo de riesgo, y del grupo salen la tasa y el deducible: si eso
+     dependiera de tener señal, el agricultor parado en el potrero vería un
+     precio distinto según la cobertura del teléfono.
+
+     Antes la comuna se escribía a mano y la región la completaba un buscador
+     de OpenStreetMap. Escrita a mano, "Nva. Imperial" y "Nueva Imperial" son
+     la misma comuna y el formulario cobraba distinto según cómo se escribiera.
+
+     Orden de norte a sur, como se nombran en Chile. Los nombres de las cuatro
+     regiones que ya estaban (V, VIII, IX, XVI) se dejan tal cual, porque
+     grupoComuna() los compara con ese texto exacto. */
+  const REGIONES_COMUNAS = [
+    ["XV Arica y Parinacota", ["Arica", "Camarones", "General Lagos", "Putre"]],
+    ["I Tarapacá", ["Alto Hospicio", "Camiña", "Colchane", "Huara", "Iquique", "Pica", "Pozo Almonte"]],
+    ["II Antofagasta", ["Antofagasta", "Calama", "María Elena", "Mejillones", "Ollagüe",
+      "San Pedro de Atacama", "Sierra Gorda", "Taltal", "Tocopilla"]],
+    ["III Atacama", ["Alto del Carmen", "Caldera", "Chañaral", "Copiapó", "Diego de Almagro",
+      "Freirina", "Huasco", "Tierra Amarilla", "Vallenar"]],
+    ["IV Coquimbo", ["Andacollo", "Canela", "Combarbalá", "Coquimbo", "Illapel", "La Higuera",
+      "La Serena", "Los Vilos", "Monte Patria", "Ovalle", "Paihuano", "Punitaqui",
+      "Río Hurtado", "Salamanca", "Vicuña"]],
+    ["V Valparaíso", ["Algarrobo", "Cabildo", "Calera", "Calle Larga", "Cartagena", "Casablanca",
+      "Catemu", "Concón", "El Quisco", "El Tabo", "Hijuelas", "Isla de Pascua", "Juan Fernández",
+      "La Cruz", "La Ligua", "Limache", "Llaillay", "Los Andes", "Nogales", "Olmué", "Panquehue",
+      "Papudo", "Petorca", "Puchuncaví", "Putaendo", "Quillota", "Quilpué", "Quintero",
+      "Rinconada", "San Antonio", "San Esteban", "San Felipe", "Santa María", "Santo Domingo",
+      "Valparaíso", "Villa Alemana", "Viña del Mar", "Zapallar"]],
+    ["RM Metropolitana", ["Alhué", "Buin", "Calera de Tango", "Cerrillos", "Cerro Navia", "Colina",
+      "Conchalí", "Curacaví", "El Bosque", "El Monte", "Estación Central", "Huechuraba",
+      "Independencia", "Isla de Maipo", "La Cisterna", "La Florida", "La Granja", "La Pintana",
+      "La Reina", "Lampa", "Las Condes", "Lo Barnechea", "Lo Espejo", "Lo Prado", "Macul", "Maipú",
+      "María Pinto", "Melipilla", "Ñuñoa", "Padre Hurtado", "Paine", "Pedro Aguirre Cerda",
+      "Peñaflor", "Peñalolén", "Pirque", "Providencia", "Pudahuel", "Puente Alto", "Quilicura",
+      "Quinta Normal", "Recoleta", "Renca", "San Bernardo", "San Joaquín", "San José de Maipo",
+      "San Miguel", "San Pedro", "San Ramón", "Santiago", "Talagante", "Tiltil", "Vitacura"]],
+    ["VI O'Higgins", ["Chépica", "Chimbarongo", "Codegua", "Coinco", "Coltauco", "Doñihue",
+      "Graneros", "La Estrella", "Las Cabras", "Litueche", "Lolol", "Machalí", "Malloa",
+      "Marchihue", "Mostazal", "Nancagua", "Navidad", "Olivar", "Palmilla", "Paredones",
+      "Peralillo", "Peumo", "Pichidegua", "Pichilemu", "Placilla", "Pumanque",
+      "Quinta de Tilcoco", "Rancagua", "Rengo", "Requínoa", "San Fernando", "San Vicente",
+      "Santa Cruz"]],
+    ["VII Maule", ["Cauquenes", "Chanco", "Colbún", "Constitución", "Curepto", "Curicó",
+      "Empedrado", "Hualañé", "Licantén", "Linares", "Longaví", "Maule", "Molina", "Parral",
+      "Pelarco", "Pelluhue", "Pencahue", "Rauco", "Retiro", "Río Claro", "Romeral",
+      "Sagrada Familia", "San Clemente", "San Javier", "San Rafael", "Talca", "Teno",
+      "Vichuquén", "Villa Alegre", "Yerbas Buenas"]],
+    ["XVI Ñuble", ["Bulnes", "Chillán", "Chillán Viejo", "Cobquecura", "Coelemu", "Coihueco",
+      "El Carmen", "Ninhue", "Ñiquén", "Pemuco", "Pinto", "Portezuelo", "Quillón", "Quirihue",
+      "Ránquil", "San Carlos", "San Fabián", "San Ignacio", "San Nicolás", "Treguaco", "Yungay"]],
+    ["VIII Biobío", ["Alto Biobío", "Antuco", "Arauco", "Cabrero", "Cañete", "Chiguayante",
+      "Concepción", "Contulmo", "Coronel", "Curanilahue", "Florida", "Hualpén", "Hualqui",
+      "Laja", "Lebu", "Los Álamos", "Los Ángeles", "Lota", "Mulchén", "Nacimiento", "Negrete",
+      "Penco", "Quilaco", "Quilleco", "San Pedro de la Paz", "San Rosendo", "Santa Bárbara",
+      "Santa Juana", "Talcahuano", "Tirúa", "Tomé", "Tucapel", "Yumbel"]],
+    ["IX La Araucanía", ["Angol", "Carahue", "Cholchol", "Collipulli", "Cunco", "Curacautín",
+      "Curarrehue", "Ercilla", "Freire", "Galvarino", "Gorbea", "Lautaro", "Loncoche",
+      "Lonquimay", "Los Sauces", "Lumaco", "Melipeuco", "Nueva Imperial", "Padre Las Casas",
+      "Perquenco", "Pitrufquén", "Pucón", "Purén", "Renaico", "Saavedra", "Temuco",
+      "Teodoro Schmidt", "Toltén", "Traiguén", "Victoria", "Vilcún", "Villarrica"]],
+    ["XIV Los Ríos", ["Corral", "Futrono", "La Unión", "Lago Ranco", "Lanco", "Los Lagos",
+      "Máfil", "Mariquina", "Paillaco", "Panguipulli", "Río Bueno", "Valdivia"]],
+    ["X Los Lagos", ["Ancud", "Calbuco", "Castro", "Chaitén", "Chonchi", "Cochamó",
+      "Curaco de Vélez", "Dalcahue", "Fresia", "Frutillar", "Futaleufú", "Hualaihué",
+      "Llanquihue", "Los Muermos", "Maullín", "Osorno", "Palena", "Puerto Montt",
+      "Puerto Octay", "Puerto Varas", "Puqueldón", "Purranque", "Puyehue", "Queilén",
+      "Quellón", "Quemchi", "Quinchao", "Río Negro", "San Juan de la Costa", "San Pablo"]],
+    ["XI Aysén", ["Aysén", "Chile Chico", "Cisnes", "Cochrane", "Coyhaique", "Guaitecas",
+      "Lago Verde", "O'Higgins", "Río Ibáñez", "Tortel"]],
+    ["XII Magallanes", ["Antártica", "Cabo de Hornos", "Laguna Blanca", "Natales", "Porvenir",
+      "Primavera", "Punta Arenas", "Río Verde", "San Gregorio", "Timaukel",
+      "Torres del Paine"]],
+  ];
 
   const TASAS = {
     "1.1": { 60: 1.45, 75: 1.50, 90: 1.55, ded: "25% de la pérdida, mínimo UF 250" },
@@ -1050,6 +1316,54 @@
      como lo escribiría la persona. */
   const conComa = (v) => String(v).replace(".", ",");
 
+  /* ---------- Cuánto vale la UF ----------
+     El seguro se cotiza en UF y el agricultor paga en pesos. Se pide una vez
+     al día al servicio público de indicadores y se guarda en el teléfono: si
+     después no hay señal, se muestra igual, diciendo de qué día es. Si nunca
+     se pudo pedir, no se muestra nada: vale más no decir el precio que
+     decirlo mal. Nada de esto toca el cálculo, que es y sigue siendo en UF. */
+  const CAJON_UF = "sementeras-uf:v1";
+  let valorUF = null, fechaUF = "";
+
+  const pesos = (n) => "$" + Math.round(n).toLocaleString("es-CL");
+  const enPesos = (montoUF) => (valorUF && montoUF ? "≈ " + pesos(montoUF * valorUF) : "");
+
+  function mostrarUF() {
+    const linea = $("#uf-del-dia");
+    if (!linea) return;
+    linea.hidden = !valorUF;
+    if (valorUF) linea.textContent = `Valores en pesos al ${fechaUF}, con la UF a ${pesos(valorUF)}. Referenciales.`;
+    recalcular();
+    // El repaso del último paso también trae cifras: si la UF llegó tarde,
+    // hay que volver a escribirlo o se queda sin los pesos.
+    if (typeof pintarRepaso === "function" && $("#repaso") && !$("#repaso").closest(".paso").hidden) pintarRepaso();
+  }
+
+  /* Lo guardado se lee de inmediato, pero no se pinta acá: a esta altura del
+     guion todavía no existen ni los potreros ni las variables del cálculo.
+     Se pinta en el arranque, junto con todo lo demás. */
+  (function buscarUF() {
+    const hoy = new Date().toISOString().slice(0, 10);
+    let pedidoHoy = false;
+    try {
+      const g = JSON.parse(localStorage.getItem(CAJON_UF) || "null");
+      if (g && g.valor) { valorUF = g.valor; fechaUF = g.fecha; }
+      pedidoHoy = !!(g && g.dia === hoy);
+    } catch { /* sin espacio o modo privado */ }
+    if (pedidoHoy) return;
+    fetch("https://mindicador.cl/api/uf")
+      .then((r) => r.json())
+      .then((j) => {
+        const d = j && j.serie && j.serie[0];
+        if (!d || !d.valor) return;
+        valorUF = d.valor;
+        fechaUF = new Date(d.fecha).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
+        try { localStorage.setItem(CAJON_UF, JSON.stringify({ valor: valorUF, fecha: fechaUF, dia: hoy })); } catch {}
+        mostrarUF();
+      })
+      .catch(() => { /* sin internet: queda lo guardado, o nada */ });
+  })();
+
   const sinTilde = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
   const uf = (n) => "UF " + n.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const nX = (n) => n.toLocaleString("es-CL", { maximumFractionDigits: 1 });
@@ -1080,9 +1394,20 @@
       </div>
       <div class="monto"><span>Monto de este potrero</span><b class="p-monto">UF 0,00</b></div>`;
 
+    /* Borraba el potrero al toque, sin preguntar y sin vuelta atrás. Con el
+       dedo mojado y la ficha de al lado a nueve píxeles, un roce costaba
+       volver a escribir el nombre, el cultivo, las hectáreas y el rinde.
+       Si la ficha está en blanco no hay nada que perder y se va callada. */
     d.querySelector(".quitar").addEventListener("click", () => {
       if ($$(".potrero").length === 1) { avisar("No se puede quitar", "<p>Tiene que quedar al menos un potrero.</p>"); return; }
-      d.remove(); renumerar(); recalcular();
+      const quitar = () => { d.remove(); renumerar(); recalcular(); };
+      const escrito = [...d.querySelectorAll("input")].some((i) => i.value.trim());
+      if (!escrito) { quitar(); return; }
+      const comoSeLlama = d.querySelector(".p-nombre").value.trim()
+        || d.querySelector("b").textContent;
+      confirmar("Quitar este potrero",
+        `<p>Se borra <b>${esc(comoSeLlama)}</b> con lo que escribiste: hectáreas, `
+        + "rinde y precio. No se puede deshacer.</p>", "Sí, quitarlo", quitar);
     });
     if (!$("#cultivos")) {
       const dl = document.createElement("datalist");
@@ -1163,6 +1488,8 @@
 
   /* ---------- Cálculo ---------- */
   let dias = 0;
+  // null mientras no conteste; después "si" o "no".
+  let estanque = null;
 
   function grupoComuna() {
     const c = sinTilde($("#pre_comuna").value);
@@ -1190,6 +1517,8 @@
 
     $("#t-monto").textContent = uf(total);
     $("#b-monto").textContent = uf(total);
+    const montoClp = $("#t-monto-clp");
+    if (montoClp) { montoClp.textContent = enPesos(total); montoClp.hidden = !montoClp.textContent; }
     /* "UF 0,00 · Monto asegurado" en la barra de abajo, en el paso 1, no le
        dice nada a nadie: es ruido en el peor momento. Aparece cuando hay
        hectáreas de verdad. */
@@ -1205,11 +1534,20 @@
       $("#t-grupo").textContent = NOMBRE_GRUPO[g];
       $("#t-deducible").textContent = TASAS[g].ded;
     }
+    const extra = $("#t-estanque");
+    if (extra) {
+      extra.hidden = estanque !== "no";
+      extra.textContent = "Más un 10% adicional por no tener el estanque de agua.";
+    }
 
+    const primaClp = $("#t-prima-clp");
     if (!g || !dias || !total) {
       $("#t-prima").textContent = "—";
+      if (primaClp) primaClp.hidden = true;
     } else {
-      $("#t-prima").textContent = uf(primaBruta(montos, g)) + " con IVA";
+      const bruta = primaBruta(montos, g);
+      $("#t-prima").textContent = uf(bruta) + " con IVA";
+      if (primaClp) { primaClp.textContent = enPesos(bruta); primaClp.hidden = !primaClp.textContent; }
     }
   }
 
@@ -1233,8 +1571,45 @@
   $('#dias button[data-dias="60"]').click();
 
   $("#vig_desde").addEventListener("change", calcularTermino);
-  $("#pre_comuna").addEventListener("input", recalcular);
-  $("#pre_region").addEventListener("change", recalcular);
+  /* ---------- Llenar las dos listas ----------
+     La de comunas se arma con las de la región elegida. Si la persona
+     cambia de región, la comuna que tenía deja de existir ahí y se borra:
+     vale más quedarse sin comuna que quedarse con una que no corresponde,
+     porque de ahí sale el precio. */
+  function llenarRegiones() {
+    const sel = $("#pre_region");
+    sel.innerHTML = '<option value="">Elegir…</option>'
+      + REGIONES_COMUNAS.map(([r]) => `<option>${esc(r)}</option>`).join("");
+    // Y la lista suelta que usa la comuna del asegurado, sin filtrar.
+    const dl = document.createElement("datalist");
+    dl.id = "comunas-cl";
+    dl.innerHTML = REGIONES_COMUNAS
+      .flatMap(([, cs]) => cs).sort((a, b) => a.localeCompare(b, "es"))
+      .map((c) => `<option value="${esc(c)}">`).join("");
+    document.body.appendChild(dl);
+  }
+
+  function llenarComunas(region, conservar) {
+    const sel = $("#pre_comuna");
+    const par = REGIONES_COMUNAS.find(([r]) => r === region);
+    if (!par) {
+      sel.innerHTML = '<option value="">Elige primero la región</option>';
+      sel.disabled = true;
+      return;
+    }
+    sel.disabled = false;
+    sel.innerHTML = '<option value="">Elegir…</option>'
+      + par[1].map((c) => `<option>${esc(c)}</option>`).join("");
+    sel.value = par[1].includes(conservar) ? conservar : "";
+  }
+
+  llenarRegiones();
+
+  $("#pre_comuna").addEventListener("change", recalcular);
+  $("#pre_region").addEventListener("change", () => {
+    llenarComunas($("#pre_region").value, V("pre_comuna"));
+    recalcular();
+  });
   $("#btn-potrero").addEventListener("click", agregarPotrero);
 
   /* ---------- Croquis subido a mano (sigue existiendo como salida de emergencia) ---------- */
@@ -1329,6 +1704,16 @@
     const p = $("#pista");
     p.innerHTML = `<span>${esc(txt)}</span>` + (cifra ? `<b>${esc(cifra)}</b>` : "");
     p.hidden = !enPantallaCompleta || !txt;
+  }
+
+  /* Los controles de zoom de Leaflet se apartan según lo que mida la banda de
+     instrucciones, que crece a dos líneas con los textos largos. Se mide sola
+     cada vez que cambia, también al girar el teléfono. */
+  if (window.ResizeObserver) {
+    new ResizeObserver(([e]) => {
+      $("#zona-mapa").style.setProperty("--alto-pista",
+        Math.round(e.target.getBoundingClientRect().height) + "px");
+    }).observe($("#pista"));
   }
 
   /* ---------- Turnos: qué potrero toca marcar ----------
@@ -1451,10 +1836,17 @@
       const sel = d.querySelector("select");
       sel.value = String(Math.min(s.potrero, $$(".potrero").length - 1));
       sel.addEventListener("change", () => { s.potrero = +sel.value; volcarHectareas(); });
+      /* Borrar una marca del mapa es borrar un dibujo hecho con el dedo,
+         vértice por vértice. Se pregunta antes, igual que con el potrero. */
       d.querySelector(".quitar").addEventListener("click", () => {
-        mapa.removeLayer(s.capa);
-        siembras.splice(i, 1);
-        pintarSiembras(); volcarHectareas();
+        confirmar("Borrar esta marca del mapa",
+          `<p>Se borra lo que marcaste para el potrero ${i + 1} `
+          + `(${esc(s.has.toLocaleString("es-CL", { maximumFractionDigits: 2 }))} ha). `
+          + "Hay que volver a dibujarlo.</p>", "Sí, borrarla", () => {
+            mapa.removeLayer(s.capa);
+            siembras.splice(i, 1);
+            pintarSiembras(); volcarHectareas();
+          });
       });
       cont.appendChild(d);
     });
@@ -1691,6 +2083,36 @@
   /* ---------- Pantalla completa ---------- */
   /* Siempre se dice "el potrero X": si no, un potrero llamado "La Casa"
      hace leer "Rodea La Casa con el dedo" y se entiende otra cosa. */
+  /* ---------- Llevar el mapa a donde está parado ----------
+     Sólo mueve la vista. Las coordenadas del predio no se tocan: HDI las pide
+     copiadas del SII y la del teléfono es otra cosa, con metros de error. */
+  if (!("geolocation" in navigator)) $("#btn-ubicacion").hidden = true;
+
+  $("#btn-ubicacion").addEventListener("click", () => {
+    const btn = $("#btn-ubicacion");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    ayuda("Buscando dónde estás…", true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        btn.disabled = false;
+        mapa.setView([pos.coords.latitude, pos.coords.longitude], 17);
+        yaCentrado = true;
+        ayuda("Acá estás tú. " + instruccionBase(), true);
+      },
+      (err) => {
+        btn.disabled = false;
+        /* 1 es que dijo que no. Lo demás es señal o GPS apagado, y no sirve
+           repetirle que lo intente: se le dice qué hacer en vez de eso. */
+        ayuda(err && err.code === 1
+          ? "No diste permiso para usar tu ubicación. Busca el lugar en el buscador de arriba."
+          : "No se pudo tomar tu ubicación, puede ser la señal. Busca el lugar en el buscador de arriba.",
+          true);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+    );
+  });
+
   function instruccionBase() {
     const quien = `el potrero ${cualPotrero(turno)}`;
     if (marcado(turno)) {
@@ -1877,11 +2299,6 @@
   /* ---------- Sugerir la comuna mientras escribe ----------
      Reemplaza la lista desplegable del navegador: pocas opciones, del ancho
      del campo, y al elegir una se completa también la región. */
-  const REGIONES = [
-    [/ñuble/i, "XVI Ñuble"], [/b[ií]o/i, "VIII Biobío"],
-    [/araucan/i, "IX La Araucanía"], [/valpara/i, "V Valparaíso"],
-  ];
-
   function conectarSugerencias(campoId, listaId, alElegir) {
     const campo = $("#" + campoId), lista = $("#" + listaId);
     let reloj = null, ultimo = "";
@@ -1926,16 +2343,6 @@
   // consultar, y la dirección manda sobre la comuna por ser más precisa.
   let puntoElegido = null;
 
-  conectarSugerencias("pre_comuna", "sug-comuna", (d) => {
-    const r = REGIONES.find(([re]) => re.test(String(d.display_name)));
-    const sel = $("#pre_region");
-    sel.value = r ? r[1] : "Otra región";
-    sel.dispatchEvent(new Event("change", { bubbles: true }));
-    if (!puntoElegido || puntoElegido.de !== "dir") {
-      puntoElegido = { lat: +d.lat, lon: +d.lon, zoom: 14, de: "comuna" };
-    }
-  });
-
   conectarSugerencias("pre_dir", "sug-dir", (d) => {
     puntoElegido = { lat: +d.lat, lon: +d.lon, zoom: 16, de: "dir" };
   });
@@ -1954,7 +2361,7 @@
       return;
     }
     const dir = V("pre_dir"), com = V("pre_comuna");
-    const reg = V("pre_region").replace(/^[IVX]+\s*/, "");
+    const reg = V("pre_region").replace(/^(?:[IVX]+|RM)\s*/, "");
     // De lo más preciso a lo más general: "Sector X, Comuna, Región" casi
     // nunca existe en el mapa, pero la comuna sola sí.
     const intentos = [
@@ -2276,6 +2683,17 @@
     $("#dlg").showModal();
   }
 
+  /* Preguntar antes de algo que no se puede deshacer. El botón que confirma
+     va a la derecha y es el principal; cancelar es lo que pasa si se cierra
+     el cuadro de cualquier otra manera. */
+  function confirmar(titulo, html, textoSi, alDecirQueSi) {
+    avisar(titulo, html,
+      '<button type="button" class="btn" id="dlg-no">Cancelar</button>'
+      + `<button type="button" class="btn principal" id="dlg-si">${textoSi}</button>`);
+    $("#dlg-no").addEventListener("click", () => $("#dlg").close());
+    $("#dlg-si").addEventListener("click", () => { $("#dlg").close(); alDecirQueSi(); });
+  }
+
   /* Una solicitud por predio: después de enviar la de un fundo hay que poder
      partir limpio para el siguiente, sin que vuelva lo anterior. */
   $("#btn-nueva").addEventListener("click", () => $("#dlg-nueva").showModal());
@@ -2292,7 +2710,7 @@
   function empezarDeNuevo(conservarCliente) {
     let guardadito = null;
     if (conservarCliente) {
-      guardadito = { campos: {}, dias };
+      guardadito = { campos: {}, dias, tipo: tipoAsegurado };
       CAMPOS_DEL_CLIENTE.forEach((id) => {
         const e = document.getElementById(id);
         if (e) guardadito.campos[id] = e.value;
@@ -2372,6 +2790,7 @@
       comuna: V("pre_comuna"), region: V("pre_region"), rol: V("pre_rol"),
       latitud: V("pre_lat"), longitud: V("pre_lon"),
       desde: fechaBonita(V("vig_desde")), hasta: V("vig_hasta"), dias: dias,
+      estanque: estanque === "no" ? "NO (10% adicional de deducible)" : "Sí",
       potreros: ps.length,
       hectareas: ps.reduce((a, p) => a + p.has, 0).toFixed(2),
       monto: ps.reduce((a, p) => a + p.monto, 0).toFixed(2),
@@ -2590,11 +3009,12 @@
             <tr><td>3. Documento pago prima</td></tr>
           </table>
           <div class="caja" style="margin-top:2.5mm">
-            Es exigencia para la contratación de este seguro que en el predio asegurado esté disponible,
-            durante todo el período de cosecha, un estanque móvil con mínimo 1.000 litros de agua, junto a
-            una bomba de agua y manguera de al menos 25 metros de largo. Si durante el período de cosecha
-            no se cumple con la exigencia anterior, corresponderá aplicar un deducible adicional del 10%
-            de la pérdida.
+            <b class="declara-estanque">${estanque === "no"
+              ? "El Asegurado declara que NO contará con el estanque de agua: corresponde el deducible adicional del 10%."
+              : "El Asegurado declara que SÍ contará con el estanque de agua."}</b>
+            Es exigencia de este seguro que el predio cuente, durante todo el período de cosecha, con un
+            estanque móvil de mínimo 1.000 litros de agua, una bomba y una manguera de al menos 25 metros
+            de largo. Si no se cumple, corresponde aplicar un deducible adicional del 10% de la pérdida.
           </div>
         </div>
       </div>
@@ -2742,21 +3162,32 @@
   }
 
   /* ---------- Envío (en esta versión, sólo muestra lo que se enviaría) ---------- */
+  /* El nombre del campo puede depender del estado, por eso algunos son una
+     funcion: para una empresa lo que falta es "la razon social", no "el
+     nombre". Y un campo escondido no puede ser obligatorio. */
   const OBLIGATORIOS = [
-    ["ase_nombre", "el nombre de quien se asegura"],
+    ["ase_nombre", () => tipoAsegurado === "empresa"
+      ? "la razón social de la empresa" : "el nombre de quien se asegura"],
+    ["ase_apat", "el apellido paterno"],
     ["ase_rut", "el RUT"],
     ["ase_mail", "el correo electrónico"],
     ["pre_nombre", "el nombre del predio"],
+    ["pre_region", "la región del predio"],
     ["pre_comuna", "la comuna del predio"],
     ["vig_desde", "la fecha de inicio"],
   ];
+
+  /* Un campo dentro de una celda escondida —los apellidos cuando el asegurado
+     es una empresa— no se exige: no está ahí para llenarlo. */
+  const seEscondio = (e) => { const c = e.closest(".celda"); return !!(c && c.hidden); };
+  const comoSeLlama = (n) => (typeof n === "function" ? n() : n);
 
   $("#btn-enviar").addEventListener("click", async () => {
     const faltan = [];
     $$("input.malo, select.malo").forEach((e) => e.classList.remove("malo"));
     for (const [id, nombre] of OBLIGATORIOS) {
       const e = document.getElementById(id);
-      if (!e.value.trim()) { faltan.push(nombre); e.classList.add("malo"); }
+      if (!seEscondio(e) && !e.value.trim()) { faltan.push(comoSeLlama(nombre)); e.classList.add("malo"); }
     }
     if (!dias) faltan.push("los días de cobertura");
     let conSiembra = false;
@@ -2772,7 +3203,7 @@
     } else if (!croquisArchivo) {
       faltan.push("la imagen del croquis");
     }
-    if (!$("#estanque").checked) faltan.push("confirmar el requisito del estanque");
+    if (!estanque) faltan.push("decir si vas a tener el estanque de agua en el predio");
     if (!firmado) faltan.push("la firma");
     if (!$("#declaro").checked) faltan.push("marcar la declaración");
 
@@ -2784,6 +3215,28 @@
       return;
     }
 
+    /* Enviar no se puede deshacer: arma el PDF, se lo manda a Silvia y deja un
+       folio. Antes se iba de un toque, con el botón a dos centímetros de la
+       firma recién hecha. Acá se muestra lo que va a salir y se pregunta. */
+    const ps = datosPotreros();
+    const suma = ps.reduce((a, x) => a + x.monto, 0);
+    const gr = grupoComuna();
+    const pr = (gr && dias && suma) ? primaDetalle(ps.map((x) => x.monto), gr) : null;
+    confirmar("Revisa antes de enviar", `
+      <ul>
+        <li><b>${esc(nombreCompleto())}</b> · ${esc(V("ase_rut"))}</li>
+        <li>Predio ${esc(V("pre_nombre"))}, ${esc(V("pre_comuna"))}</li>
+        <li>${ps.length} potrero(s) · ${dias} días desde el ${esc(fechaBonita(V("vig_desde")))}</li>
+        <li>Monto asegurado <b>${uf(suma)}</b> ${esc(enPesos(suma))}</li>
+        ${pr ? `<li>Prima estimada <b>${uf(pr.bruta)}</b> con IVA ${esc(enPesos(pr.bruta))}</li>` : ""}
+        ${estanque === "no" ? "<li><b>Sin estanque de agua</b>: 10% adicional de deducible</li>" : ""}
+      </ul>
+      <p>Le llega a Silvia Rodríguez, con una copia para ti a ${esc(V("ase_mail"))}.
+      Después de enviarla no se puede corregir desde acá.</p>`,
+      "Sí, enviar", enviarDeVerdad);
+  });
+
+  async function enviarDeVerdad() {
     const btn = $("#btn-enviar");
     btn.disabled = true;
     const textoBoton = btn.textContent;
@@ -2850,7 +3303,7 @@
       btn.disabled = false;
       btn.textContent = textoBoton;
     }
-  });
+  }
 
   /* ================= GUARDAR LO ESCRITO =================
      Un agricultor llena esto en el campo, con mala señal y el teléfono
@@ -2863,7 +3316,7 @@
   function guardar() {
     if (restaurando || descartado) return;
     try {
-      const d = { campos: {}, potreros: [], siembras: [], dias, modo, via: viaCroquis, punto: puntoElegido, paso };
+      const d = { campos: {}, potreros: [], siembras: [], dias, modo, via: viaCroquis, punto: puntoElegido, paso, maxPaso, tipo: tipoAsegurado, estanque };
       $$("input, select, textarea").forEach((e) => {
         if (!e.id || e.type === "file" || e.type === "search") return;
         d.campos[e.id] = e.type === "checkbox" ? e.checked : e.value;
@@ -2910,11 +3363,15 @@
     });
 
     if (typeof d.paso === "number") paso = d.paso;
+    if (typeof d.maxPaso === "number") maxPaso = Math.max(d.maxPaso, paso);
     if (d.dias) {
       dias = d.dias;
       $$("#dias button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.dias === dias)));
     }
+    llenarComunas((d.campos || {}).pre_region, (d.campos || {}).pre_comuna);
     if (d.modo) modo = d.modo;
+    cambiarTipo(d.tipo || "persona");
+    cambiarEstanque(d.estanque);
     if (d.via) cambiarVia(d.via);
     if (d.punto) puntoElegido = d.punto;
     if (d.trazos && d.trazos.length) {
@@ -2961,6 +3418,79 @@
   /* ---------- Pasos ---------- */
   const pasos = $$(".seccion.paso");
   let paso = 0;
+  /* Hasta dónde llegó alguna vez. Los círculos hasta acá se pueden tocar:
+     esos pasos ya pasaron la revisión, así que volver a ellos es gratis. */
+  let maxPaso = 0;
+
+  const VISTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function armarPasos() {
+    const ol = $("#pasos-lista");
+    $(".pasos").style.setProperty("--pasos-n", pasos.length);
+    ol.innerHTML = pasos.map((s, i) =>
+      `<li><button type="button" data-ir="${i}"><span class="pasos-punto"></span></button></li>`).join("");
+    ol.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => saltarA(+b.dataset.ir)));
+  }
+
+  /* Tocar un círculo. Hacia atrás se va derecho. Hacia adelante se revisa paso
+     por paso lo que queda en medio: si algo se borró después de haber pasado
+     por ahí, se detiene justo en ese paso y dice qué falta, en vez de dejar
+     que el hueco llegue hasta el final. */
+  function saltarA(n) {
+    if (n === paso) return;
+    if (n > paso) {
+      for (let i = paso; i < n; i++) {
+        $$("input.malo, select.malo").forEach((e) => e.classList.remove("malo"));
+        const faltan = faltaEnPaso(i);
+        if (faltan.length) { irAPaso(i); avisarFaltan(faltan, "seguir"); return; }
+      }
+    }
+    irAPaso(n);
+  }
+
+  function avisarFaltan(faltan, para) {
+    avisar("Falta completar", `<p>Para ${para} hay que llenar:</p><ul>`
+      + faltan.map((f) => `<li>${f}</li>`).join("") + "</ul>");
+    const primero = pasos[paso].querySelector("input.malo, select.malo");
+    if (primero) primero.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  /* ---------- El estanque ----------
+     Tres estados, no dos: todavía no contesta, sí, o no. "Todavía no
+     contesta" no puede pasar de paso, pero "no" sí, porque HDI lo acepta. */
+  function cambiarEstanque(v) {
+    estanque = v === "si" || v === "no" ? v : null;
+    $$("#grupo-estanque button").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.estanque === estanque)));
+    $("#aviso-estanque").hidden = estanque !== "no";
+    recalcular();
+  }
+
+  $$("#grupo-estanque button").forEach((b) =>
+    b.addEventListener("click", () => { cambiarEstanque(b.dataset.estanque); guardar(); }));
+
+  /* ---------- Persona o empresa ----------
+     No cambia nada de lo que se manda: HDI pide el nombre partido en tres
+     casillas y una empresa llena sólo la primera, igual que antes. Lo que
+     cambia es que la persona ya no tiene que darse cuenta de eso sola. */
+  let tipoAsegurado = "persona";
+
+  function cambiarTipo(t) {
+    tipoAsegurado = t === "empresa" ? "empresa" : "persona";
+    const empresa = tipoAsegurado === "empresa";
+    $$("#tipo-asegurado button").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.tipo === tipoAsegurado)));
+    $$(".solo-persona").forEach((e) => { e.hidden = empresa; });
+    if (empresa) { $("#ase_apat").value = ""; $("#ase_amat").value = ""; }
+    $("#et-nombre").textContent = empresa ? "Razón social" : "Nombres";
+    $("#et-rut").textContent = empresa ? "RUT de la empresa" : "RUT";
+    $("#ase_nombre").setAttribute("autocomplete", empresa ? "organization" : "given-name");
+    $$("input.malo").forEach((e) => e.classList.remove("malo"));
+  }
+
+  $$("#tipo-asegurado button").forEach((b) =>
+    b.addEventListener("click", () => { cambiarTipo(b.dataset.tipo); guardar(); }));
 
   function sincronizarBeneficiario() {
     const hay = $("#hay-beneficiario").checked;
@@ -2981,6 +3511,7 @@
     const siembras = ps.length
       ? ps.map((p) => `${esc(p.nombre)} · ${esc(p.cultivo)} · ${nX(p.has)} ha`).join("<br>")
       : "<b>Falta</b>";
+    const conPesos = (n) => (enPesos(n) ? `<span class="en-pesos">${enPesos(n)}</span>` : "");
     const fila = (et, valor, paso, clase) => `
       <div class="fila ${clase || ""}">
         <div><span class="et">${et}</span><span class="v">${valor}</span></div>
@@ -2995,8 +3526,11 @@
         `${esc(V("vig_desde") ? fechaBonita(V("vig_desde")) : "Falta la fecha")}`
         + `${V("vig_hasta") ? " al " + esc(V("vig_hasta")) : ""} · ${dias || "—"} días`, 2)
       + fila("Lo que se siembra", siembras, 3)
-      + fila("Monto asegurado", `<b>${uf(total)}</b>`, null, "plata")
-      + (pr ? fila("Prima estimada", `<b>${uf(pr.bruta)}</b> con IVA`, null, "plata") : "");
+      + fila("Monto asegurado", `<b>${uf(total)}</b>${conPesos(total)}`, null, "plata")
+      + (pr ? fila("Prima estimada", `<b>${uf(pr.bruta)}</b> con IVA${conPesos(pr.bruta)}`, null, "plata") : "")
+      + (estanque === "no"
+          ? fila("Estanque de agua", "No lo va a tener: <b>10% adicional</b> de deducible", 5)
+          : "");
     caja.querySelectorAll(".cambiar").forEach((b) =>
       b.addEventListener("click", () => irAPaso(+b.dataset.paso)));
   }
@@ -3006,9 +3540,25 @@
     const ultimo = paso === pasos.length - 1;
     const extra = $("#seccion-extra");
     if (extra) extra.hidden = !ultimo;
-    $("#pasos-num").textContent = `Paso ${paso + 1} de ${pasos.length}`;
-    $("#pasos-tit").textContent = pasos[paso].querySelector("h2").textContent;
-    $("#pasos-avance").style.width = ((paso + 1) / pasos.length * 100) + "%";
+    const n = pasos.length;
+    maxPaso = Math.max(maxPaso, paso);
+    $("#paso-titulo").textContent = pasos[paso].dataset.titulo || "";
+    $$("#pasos-lista button").forEach((b, i) => {
+      const estado = i === paso ? "ahora"
+        : i < maxPaso ? "hecho"
+        : i === maxPaso ? "abierto" : "falta";
+      b.dataset.estado = estado;
+      b.disabled = estado === "falta";
+      b.querySelector(".pasos-punto").innerHTML = estado === "hecho" ? VISTO : String(i + 1);
+      const comoVa = { hecho: ", ya completado", abierto: ", empezado", falta: ", todavía no" }[estado] || "";
+      b.setAttribute("aria-label", `Paso ${i + 1} de ${n}: ${pasos[i].dataset.titulo}${comoVa}`);
+      if (estado === "ahora") b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    });
+    /* El avance llega hasta el centro del círculo donde se está, no hasta el
+       final: en el último paso todavía falta enviar, y una barra llena que
+       dice que ya terminaste es mentira. */
+    $("#pasos-avance").style.width = (paso / (n - 1)) * (100 - 100 / n) + "%";
     $("#btn-atras").hidden = paso === 0;
     $("#btn-siguiente").hidden = ultimo;
     $("#btn-enviar").hidden = !ultimo;
@@ -3029,7 +3579,9 @@
     const s = pasos[i], faltan = [];
     OBLIGATORIOS.forEach(([id, nombre]) => {
       const e = document.getElementById(id);
-      if (e && s.contains(e) && !e.value.trim()) { faltan.push(nombre); e.classList.add("malo"); }
+      if (e && s.contains(e) && !seEscondio(e) && !e.value.trim()) {
+        faltan.push(comoSeLlama(nombre)); e.classList.add("malo");
+      }
     });
     if (s.contains($("#dias")) && !dias) faltan.push("los días de cobertura");
     if (s.contains($("#btn-potrero"))
@@ -3038,8 +3590,8 @@
     if (s.contains($("#btn-ampliar"))
         && (viaCroquis === "mapa" ? !siembras.length : !croquisArchivo))
       faltan.push("marcar los potreros en el mapa");
-    if (s.contains($("#estanque")) && !$("#estanque").checked)
-      faltan.push("confirmar el requisito del estanque");
+    if (s.contains($("#grupo-estanque")) && !estanque)
+      faltan.push("decir si vas a tener el estanque de agua en el predio");
     return faltan;
   }
 
@@ -3053,19 +3605,16 @@
   $("#btn-siguiente").addEventListener("click", () => {
     $$("input.malo, select.malo").forEach((e) => e.classList.remove("malo"));
     const faltan = faltaEnPaso(paso);
-    if (faltan.length) {
-      avisar("Falta completar", "<p>Para seguir hay que llenar:</p><ul>"
-        + faltan.map((f) => `<li>${f}</li>`).join("") + "</ul>");
-      const primero = pasos[paso].querySelector("input.malo, select.malo");
-      if (primero) primero.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
+    if (faltan.length) { avisarFaltan(faltan, "seguir"); return; }
     irAPaso(paso + 1);
   });
   $("#btn-atras").addEventListener("click", () => irAPaso(paso - 1));
 
+  armarPasos();
   restaurar();
+  cambiarTipo(tipoAsegurado);
   sincronizarBeneficiario();
+  mostrarUF();
   pintarPasos();
   // Leaflet se carga con defer, así que el mapa se arma cuando la página terminó.
   const arrancar = () => { iniciarMapa(); repintarGuardadas(); };
