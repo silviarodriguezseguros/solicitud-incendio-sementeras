@@ -407,7 +407,31 @@
     background: #11161b; border: 1px solid #3a434e; border-radius: 12px;
     padding: 12px 13px 13px; color: #fff; display: grid; gap: 8px;
     box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+    /* Con el teclado abierto la pantalla se parte al medio: la ficha nunca
+       pasa del alto del mapa y, si no cabe, se corre por dentro. */
+    max-height: calc(100% - 20px); overflow-y: auto;
   }
+  /* Dos datos cortos por fila, igual que en el formulario: el ancho entero
+     para un número de dos cifras es espacio tirado, y acá el espacio es mapa. */
+  .ficha-par { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ficha-monto {
+    margin: 0; align-self: end; display: grid; gap: 3px;
+    font-size: 0.8125rem; color: #aeb6bf;
+  }
+  .ficha-monto b { color: #fff; font-size: 1.0625rem; min-height: 2.75rem; display: flex; align-items: center; }
+  .ficha-sugerible { position: relative; }
+  .ficha-sug {
+    list-style: none; margin: 2px 0 0; padding: 4px; position: absolute;
+    top: 100%; left: 0; right: 0; z-index: 30; max-height: 220px; overflow-y: auto;
+    background: #1b222a; border: 1px solid #3a434e; border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .5);
+  }
+  .ficha-sug[hidden] { display: none; }
+  .ficha-sug li {
+    padding: 10px 11px; border-radius: 7px; cursor: pointer;
+    font-size: 0.9375rem; color: #fff; line-height: 1.25;
+  }
+  .ficha-sug li small { display: block; font-size: 0.8125rem; color: #aeb6bf; }
   .ficha-potrero[hidden] { display: none; }
   .ficha-potrero > b { font-size: 0.9375rem; }
   .ficha-potrero label { display: grid; gap: 3px; font-size: 0.8125rem; color: #aeb6bf; }
@@ -578,10 +602,18 @@
      suyo. Acá queda sólo lo que distingue al elegido: un aro blanco, que se
      ve igual de bien sobre los seis colores. */
   /* El «+» no es un potrero: va en hueco y con el borde cortado, para que no
-     se lea como uno más de la fila. */
-  .turnos button.mas {
-    border-style: dashed; border-color: #8b94a0; color: #fff;
-    background: none; font-size: 1.25rem; font-weight: 400;
+     se lea como uno más de la fila. Y vive fuera del scroll, fijo a la
+     derecha, separado por una rayita. */
+  .turnos-fila .mas {
+    font: inherit; font-size: 1.25rem; flex: none; cursor: pointer;
+    width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 2px dashed #8b94a0; background: none; color: #fff;
+    margin-left: 10px; padding-left: 1px;
+  }
+  .turnos-fila .mas::before {
+    content: ""; position: absolute; margin-left: -12px;
+    width: 1px; height: 1.75rem; background: #3a434e;
   }
   .turnos button[data-elegido="true"] {
     /* El aro va por dentro: por fuera hay que dejarle hueco arriba y abajo en
@@ -1200,8 +1232,13 @@
       <!-- Arriba del mapa no va nada más que los potreros: con cuatro o cinco
            la fila se llena y necesita correrse de lado. El total de hectáreas
            se fue a la banda de abajo, que ya muestra cifras. -->
+      <!-- El «+» va FUERA de la fila que se corre: con quince potreros, el
+           botón de agregar quedaba al final de un scroll y no se encontraba.
+           Los números se corren por debajo y él se queda fijo a la derecha. -->
       <div class="turnos-fila solo-grande">
         <div class="turnos" id="turnos"></div>
+        <button type="button" class="mas" id="btn-mas-potrero"
+                title="Agregar otro potrero" aria-label="Agregar otro potrero">+</button>
       </div>
 
       <div class="marco-mapa">
@@ -1221,11 +1258,25 @@
           <b id="ficha-tit">Potrero nuevo</b>
           <label><span>Nombre</span>
             <input type="text" id="ficha-nombre" autocomplete="off" enterkeyhint="next"></label>
-          <label><span>Cultivo</span>
-            <input type="text" id="ficha-cultivo" list="cultivos" autocomplete="off"
-                   placeholder="Trigo, avena, cebada…" enterkeyhint="next"></label>
-          <label><span>Rinde qq/ha</span>
-            <input type="text" id="ficha-rinde" inputmode="decimal" enterkeyhint="done"></label>
+          <!-- Los mismos cinco datos del formulario, ni uno menos: son los que
+               hacen el monto. La lista de cultivos es propia y no la del
+               navegador, para que ocupe el ancho del campo y para poder decir
+               al lado cuánto paga HDI por quintal de cada uno. -->
+          <label class="ficha-sugerible"><span>Cultivo</span>
+            <input type="text" id="ficha-cultivo" autocomplete="off"
+                   placeholder="Trigo, avena, cebada…" enterkeyhint="next">
+            <ul class="ficha-sug" id="ficha-sug" hidden></ul></label>
+          <div class="ficha-par">
+            <label><span>Hectáreas</span>
+              <input type="text" id="ficha-has" inputmode="decimal" enterkeyhint="next"></label>
+            <label><span>Rinde qq/ha</span>
+              <input type="text" id="ficha-rinde" inputmode="decimal" enterkeyhint="next"></label>
+          </div>
+          <div class="ficha-par">
+            <label><span>Precio UF/qq</span>
+              <input type="text" id="ficha-precio" inputmode="decimal" enterkeyhint="done"></label>
+            <p class="ficha-monto"><span>Monto</span><b id="ficha-monto">UF 0,00</b></p>
+          </div>
           <p class="ficha-aviso" id="ficha-aviso">Falta el cultivo y el rinde: de ahí sale el precio.</p>
           <div class="ficha-pie">
             <button type="button" class="btn" id="ficha-despues">Cancelar</button>
@@ -2209,18 +2260,7 @@
       cont.appendChild(b);
     });
 
-    /* Acordarse de un potrero estando en el mapa es lo más normal del mundo:
-       se ve el campo de al lado y aparece. Antes había que salir, agregarlo en
-       la lista y volver a entrar. El potrero nace acá sin nombre ni cultivo, y
-       al apretar Listo el formulario vuelve solo al paso que los pide. */
-    const mas = document.createElement("button");
-    mas.type = "button";
-    mas.className = "mas";
-    mas.textContent = "+";
-    mas.title = "Agregar otro potrero";
-    mas.setAttribute("aria-label", mas.title);
-    mas.addEventListener("click", () => abrirFicha(-1, 0));
-    cont.appendChild(mas);
+
     marcadorTotal();
     const activo = cont.querySelector('[data-estado="toca"]');
     if (activo) activo.scrollIntoView({ block: "nearest", inline: "center" });
@@ -2446,7 +2486,10 @@
       : `${nombrePropio(i) || "Potrero " + (i + 1)}${has ? ` · ${nX(has)} ha marcadas` : ""}`;
     $("#ficha-nombre").value = fila ? fila.querySelector(".p-nombre").value : "";
     $("#ficha-cultivo").value = fila ? fila.querySelector(".p-cultivo").value : "";
+    $("#ficha-has").value = fila ? fila.querySelector(".p-has").value : "";
     $("#ficha-rinde").value = fila ? fila.querySelector(".p-rinde").value : "";
+    $("#ficha-precio").value = fila ? fila.querySelector(".p-precio").value : "";
+    $("#ficha-sug").hidden = true;
     $("#ficha-ok").textContent = fichaCreando ? "Crear" : "Guardar";
     $("#ficha-potrero").hidden = false;
     mirarFicha();
@@ -2465,6 +2508,38 @@
     const falta = !$("#ficha-cultivo").value.trim() || !$("#ficha-rinde").value.trim();
     $("#ficha-ok").disabled = falta;
     $("#ficha-aviso").hidden = !falta;
+    /* El monto se arma delante de la persona, igual que en el formulario: es
+       la única manera de notar al toque que escribió 450 en vez de 45. */
+    const m = num($("#ficha-has").value) * num($("#ficha-rinde").value) * num($("#ficha-precio").value);
+    $("#ficha-monto").textContent = uf(m);
+  }
+
+  /* La lista de cultivos de HDI, con lo que paga por quintal. Es propia y no
+     la del navegador: ocupa el ancho del campo, se lee en el teléfono y puede
+     decir el precio al lado, que es lo que la persona quiere saber. */
+  function sugerirCultivos() {
+    const campo = $("#ficha-cultivo"), lista = $("#ficha-sug");
+    const t = sinTilde(campo.value.trim());
+    const calzan = CULTIVOS.filter((c) => !t || sinTilde(c.n).includes(t));
+    if (!calzan.length || (calzan.length === 1 && sinTilde(calzan[0].n) === t)) {
+      lista.hidden = true;
+      return;
+    }
+    lista.innerHTML = "";
+    calzan.forEach((c) => {
+      const li = document.createElement("li");
+      li.innerHTML = `${esc(c.n)}<small>HDI paga ${esc(conComa(c.p))} UF por quintal</small>`;
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        campo.value = c.n;
+        $("#ficha-precio").value = conComa(c.p);
+        lista.hidden = true;
+        mirarFicha();
+        $("#ficha-has").focus();
+      });
+      lista.appendChild(li);
+    });
+    lista.hidden = false;
   }
 
   /* Lo que se escribe acá se escribe en la ficha de verdad, la del paso de los
@@ -2480,11 +2555,17 @@
     const fila = $$(".potrero")[fichaDe];
     if (fila) {
       [[".p-nombre", "#ficha-nombre"], [".p-cultivo", "#ficha-cultivo"],
-       [".p-rinde", "#ficha-rinde"]].forEach(([destino, origen]) => {
+       [".p-has", "#ficha-has"], [".p-rinde", "#ficha-rinde"],
+       [".p-precio", "#ficha-precio"]].forEach(([destino, origen]) => {
         const e = fila.querySelector(destino);
         e.value = $(origen).value.trim();
         e.dispatchEvent(new Event("input", { bubbles: true }));
       });
+      /* Escribir en el campo de hectáreas lo marca como puesto a mano, y lo
+         puesto a mano el mapa no lo pisa. Si quedó vacío eso sería una
+         trampa: el dibujo nunca podría llenarlo. */
+      const has = fila.querySelector(".p-has");
+      if (!has.value.trim()) has.dataset.aMano = "";
     }
     const creado = fichaCreando ? fichaDe : -1;
     cerrarFicha();
@@ -3001,14 +3082,18 @@
     $("#btn-cancelar").addEventListener("click", volverAMover);
     $("#btn-cerrar").addEventListener("click", cerrarPotrero);
     $("#btn-rehacer").addEventListener("click", rehacerPotrero);
+    $("#btn-mas-potrero").addEventListener("click", () => abrirFicha(-1, 0));
     $("#ficha-ok").addEventListener("click", guardarFicha);
     $("#ficha-despues").addEventListener("click", cerrarFicha);
     $("#btn-editar").addEventListener("click", () => {
       const s = siembras.find((x) => x.potrero === turno);
       abrirFicha(turno, s ? s.has : 0);
     });
-    ["#ficha-cultivo", "#ficha-rinde"].forEach((id) =>
+    ["#ficha-cultivo", "#ficha-rinde", "#ficha-has", "#ficha-precio"].forEach((id) =>
       $(id).addEventListener("input", mirarFicha));
+    $("#ficha-cultivo").addEventListener("input", sugerirCultivos);
+    $("#ficha-cultivo").addEventListener("focus", sugerirCultivos);
+    $("#ficha-cultivo").addEventListener("blur", () => { $("#ficha-sug").hidden = true; });
     $("#ficha-potrero").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); guardarFicha(); }
     });
