@@ -1006,7 +1006,7 @@
 
   <!-- 5 -->
   <section class="seccion paso" data-titulo="Desde cuándo y por cuántos días" aria-labelledby="paso-titulo">
-    <p class="nota">HDI sólo ofrece tres plazos. El plazo cambia la tasa.</p>
+    <p class="nota">El plazo cambia el precio: a más días, más prima. HDI ofrece sólo estos tres.</p>
     <div class="campos">
       <label class="celda"><span>Fecha de inicio</span>
         <input type="date" id="vig_desde" required></label>
@@ -1022,10 +1022,8 @@
 
   <!-- 6 -->
   <section class="seccion paso" data-titulo="Qué se siembra" aria-labelledby="paso-titulo">
-    <p class="nota">Las hectáreas que escribas acá son las que se aseguran: de ellas sale
-      el monto y el precio del seguro. En el paso siguiente vas a marcar los potreros en
-      el mapa para el croquis, y si lo marcado no se parece a lo que anotaste te avisa,
-      pero no te cambia el número.</p>
+    <p class="nota">Lo que escribas acá es lo que se asegura: de estas hectáreas salen
+      el monto y el precio.</p>
     <div id="potreros"></div>
     <button type="button" class="btn" id="btn-potrero">+ Agregar otro potrero</button>
 
@@ -1046,7 +1044,7 @@
 
   <!-- 4 -->
   <section class="seccion paso" data-titulo="Dónde está cada potrero" aria-labelledby="paso-titulo">
-    <p class="nota">HDI pide siempre un croquis con la ubicación de la siembra. Elige cómo lo vas a entregar.</p>
+    <p class="nota">HDI pide un croquis con la ubicación de la siembra.</p>
 
     <!-- Decían "Lo marco en el mapa" y "Ya tengo una imagen": tan largas que
          en el teléfono se ponían una encima de la otra y dejaban de leerse
@@ -1060,9 +1058,8 @@
     </div>
 
     <div id="via-imagen" hidden>
-      <p class="nota">Sube la foto o captura donde se vea dónde está la siembra. Si entregas
-        la imagen por tu cuenta, acuérdate de haber escrito la latitud y la longitud del
-        predio en el paso «El predio».</p>
+      <p class="nota">Sube la foto o captura donde se vea dónde está la siembra. Por este
+        camino la latitud y la longitud no se llenan solas: escríbelas en el paso «El predio».</p>
       <div class="croquis-caja">
         <button type="button" class="btn principal" id="btn-croquis">Elegir la imagen</button>
         <p id="croquis-nombre-2">Todavía no hay croquis.</p>
@@ -1142,15 +1139,14 @@
       <button type="button" class="btn principal" id="btn-ampliar">Abrir el mapa y marcar</button>
     </div>
 
-    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Abre el mapa y rodea cada potrero. Las hectáreas y el croquis salen solos.</p>
+    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Abre el mapa y rodea cada potrero. El croquis se arma solo.</p>
 
     <div class="siembras" id="siembras"></div>
 
       <input type="file" id="croquis" accept="image/*" hidden>
       <p class="nota" style="margin-top:12px">El croquis se arma solo con lo que marcaste
-        y se adjunta al final, en la hoja 2 del documento. No tienes que hacer nada más.
-        Es un dibujo referencial: no tiene que quedar exacto, y las hectáreas que valen
-        son las que escribiste en cada potrero.</p>
+        y se adjunta al documento: no tienes que hacer nada más. Es un dibujo referencial,
+        no tiene que quedar exacto; las hectáreas que valen son las que escribiste.</p>
     </div>
   </section>
 
@@ -3514,6 +3510,14 @@
       if (!siembras.length) faltan.push("marcar los potreros en el mapa");
     } else if (!croquisArchivo) {
       faltan.push("la imagen del croquis");
+    }
+    /* HDI exige la latitud y la longitud del predio. Marcando en el mapa se
+       llenan solas con el pin; subiendo una imagen no las llena nadie, y era
+       un recordatorio en letra chica que nadie lee. */
+    if (!V("pre_lat") || !V("pre_lon")) {
+      faltan.push("la latitud y la longitud del predio");
+      $("#pre_lat").classList.add("malo");
+      $("#pre_lon").classList.add("malo");
     }
     if (!estanque) faltan.push("decir si vas a tener el estanque de agua en el predio");
     if (!firmado) faltan.push("la firma");
