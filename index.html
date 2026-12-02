@@ -518,6 +518,9 @@
   .ficha-pie .btn.principal { background: #fff; border-color: #fff; color: #11161b; font-weight: 700; }
 
   .cual-potrero {
+    /* Arriba de los botones siempre: mientras se dibuja comparte la barra
+       con «Ya está», y en el orden del documento quedaba debajo. */
+    order: -1;
     flex: 1 1 100%; color: #aeb6bf; font-size: 0.8125rem;
     letter-spacing: .06em; text-transform: uppercase;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -2182,6 +2185,11 @@
   /* Los potreros que nacieron en el mapa: se les pide nombre y cultivo ahí
      mismo, y si quedan a medias, al salir se vuelve al paso que los pide. */
   const nacidosEnElMapa = new Set();
+  /* Lo que quedó a medio dibujar en cada potrero: uno o dos puntos no alcanzan
+     para ser una figura, pero son trabajo hecho y no se botan. Con tres o más
+     la figura ya existe y vive en `siembras`, así que acá no hay nada que
+     guardar. Esto se escribe también en el teléfono, con el resto. */
+  const borradores = new Map();
 
   /* Área en hectáreas. Para un potrero la Tierra se puede tratar como plana:
      se proyecta a metros alrededor de su propia latitud y se aplica la
@@ -2288,9 +2296,10 @@
      el mapa en el mismo estado. */
   function seleccionar(i, encuadrar) {
     if (fichaDe >= 0 && fichaDe !== i) cerrarFicha();
+    // Antes acá iba limpiarTrazo(): cambiar de potrero botaba sin avisar todo
+    // lo que estuviera dibujado a medias. Ahora se deja guardado.
+    dejarTrazo();
     turno = i;
-    accion = "mover";
-    limpiarTrazo();
     const s = siembras.find((x) => x.potrero === i);
     if (s) {
       /* Tocando la figura NO se mueve el mapa: la persona ya la tiene a la
@@ -2298,7 +2307,20 @@
          puede estar fuera de la pantalla. */
       if (encuadrar) mapa.fitBounds(L.polygon(s.vertices).getBounds(), { padding: [50, 50], maxZoom: ZOOM_TOPE });
       mostrarTiradores(s);
-    } else quitarTiradores();
+    } else {
+      quitarTiradores();
+      /* Quedó a medio dibujar: vuelve con sus puntos puestos y se sigue
+         donde se dejó, sin volver a apretar Dibujar. */
+      if (borradores.has(i)) {
+        puntos = borradores.get(i).slice();
+        borradores.delete(i);
+        accion = "dibujando";
+        if (encuadrar) mapa.fitBounds(L.latLngBounds(puntos).pad(0.8), { maxZoom: ZOOM_TOPE });
+        dibujarTemporal();      // pone la banda y los botones
+        pintarTurnos();
+        return;
+      }
+    }
     pintarTurnos();
     botonesDibujo();
     ayuda(instruccionBase(), true, s ? `${nX(s.has)} ha` : null);
@@ -2321,7 +2343,11 @@
       b.style.borderColor = color;
       if (estado === "listo") { b.style.background = color; b.style.color = "#11161b"; }
       else b.style.color = color;
-      b.title = nombrePotrero(i) + (estado === "listo" ? " · marcado" : " · sin marcar");
+      /* Un potrero con uno o dos puntos puestos lleva el borde cortado: se
+         empezó y está esperando. Antes eso no existía porque se perdía. */
+      if (estado !== "listo" && borradores.has(i)) b.style.borderStyle = "dashed";
+      b.title = nombrePotrero(i) + (estado === "listo" ? " · marcado"
+        : borradores.has(i) ? " · a medio dibujar" : " · sin marcar");
       b.setAttribute("aria-label", b.title);
       b.dataset.estado = estado;
       /* El aro de "acá estoy" no puede ir en el estado: el potrero en que se
@@ -2380,7 +2406,9 @@
   function pintarSiembras() {
     const cont = $("#siembras");
     cont.innerHTML = "";
-    siembras.forEach((s, i) => {
+    /* En el orden de los potreros, no en el orden en que se dibujaron: al
+       rehacer el 1 su fila se iba al final de la lista y costaba encontrarla. */
+    [...siembras].sort((a, b) => a.potrero - b.potrero).forEach((s) => {
       const d = document.createElement("div");
       d.className = "siembra";
       const propio = ($$(".potrero")[s.potrero] || {}).querySelector
@@ -2393,13 +2421,17 @@
       /* Borrar una marca del mapa es borrar un dibujo hecho con el dedo,
          vértice por vértice. Se pregunta antes, igual que con el potrero. */
       d.querySelector(".quitar").addEventListener("click", () => {
+        // El número del POTRERO, no el lugar que ocupa en la lista: al
+        // rehacer uno, el aviso nombraba otro potrero.
         confirmar("Borrar esta marca del mapa",
-          `<p>Se borra lo que marcaste para el potrero ${i + 1} `
+          `<p>Se borra lo que marcaste para el potrero ${s.potrero + 1} `
           + `(${esc(s.has.toLocaleString("es-CL", { maximumFractionDigits: 2 }))} ha). `
           + "Hay que volver a dibujarlo.</p>", "Sí, borrarla", () => {
+            const k = siembras.indexOf(s);
+            if (k < 0) return;
             mapa.removeLayer(s.capa);
-            siembras.splice(i, 1);
-            pintarSiembras(); volcarHectareas();
+            siembras.splice(k, 1);
+            pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos();
           });
       });
       cont.appendChild(d);
@@ -2433,38 +2465,87 @@
     recalcular();
   }
 
+  /* Mientras se le ponen puntos, la figura va de línea cortada: dice que
+     todavía está abierta. Terminada, pasa a línea llena. */
+  function estiloSiembra(s, abierta) {
+    s.capa.setStyle({ dashArray: abierta ? "6 5" : null, fillOpacity: abierta ? .14 : .25 });
+  }
+
+  /* EL POTRERO SE CREA SOLO, en cuanto hay tres puntos: desde ahí la figura
+     existe, suma hectáreas, aparece en la lista, rellena el campo del
+     formulario y se guarda en el teléfono. Esto se llama después de cada
+     punto puesto, de cada punto arrastrado y de cada deshacer.
+
+     Antes nada de eso pasaba hasta apretar «Ya está», así que tocar otro
+     número, el «+» o Listo borraba sin avisar todo lo dibujado. */
+  function sincronizarTrazo() {
+    const indice = Math.min(turno, Math.max($$(".potrero").length - 1, 0));
+    while ($$(".potrero").length <= indice) agregarPotrero();
+    const k = siembras.findIndex((x) => x.potrero === indice);
+    if (puntos.length < 3) {
+      // Volvió a quedar en dos puntos: todavía no es figura.
+      if (k >= 0) { mapa.removeLayer(siembras[k].capa); siembras.splice(k, 1); }
+    } else if (k >= 0) {
+      siembras[k].vertices = puntos.slice();
+      siembras[k].has = hectareas(puntos);
+      siembras[k].capa.setLatLngs(puntos);
+    } else {
+      const color = colorDe(indice);
+      const capa = L.polygon(puntos, { color, weight: 3, fillOpacity: .14,
+        dashArray: "6 5", interactive: false }).addTo(mapa);
+      capa.opciones = { color };
+      siembras.push({ capa, color, has: hectareas(puntos), vertices: puntos.slice(), potrero: indice });
+      /* Si todavía no hay punto del predio, se pone en el centro del primer
+         potrero: así la latitud y la longitud nunca quedan vacías, que es un
+         dato que HDI exige. */
+      if (!marcador) {
+        const cLat = puntos.reduce((a, q) => a + q[0], 0) / puntos.length;
+        const cLon = puntos.reduce((a, q) => a + q[1], 0) / puntos.length;
+        moverMarcador(cLat, cLon);
+      }
+    }
+    pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos();
+    /* Guardar a mano y no esperar a que algún campo cambie: cuando las
+       hectáreas están escritas a mano, volcarHectareas no toca nada y el
+       dibujo se quedaba sin escribir en el teléfono. */
+    guardar();
+  }
+
+  /* Dejar lo que se está dibujando SIN PERDERLO, al cambiar de potrero, al
+     apretar el «+» o al salir del mapa. Con tres puntos o más la figura ya
+     existe: sólo se le quita la línea cortada y queda hecha. Con uno o dos
+     se anota en un borrador y vuelve sola al elegir ese potrero otra vez. */
+  function dejarTrazo() {
+    if (accion !== "dibujando") { limpiarTrazo(); return; }
+    const s = siembras.find((x) => x.potrero === turno);
+    if (puntos.length >= 3 && s) { estiloSiembra(s, false); borradores.delete(turno); }
+    else if (puntos.length) borradores.set(turno, puntos.slice());
+    else borradores.delete(turno);
+    accion = "mover";
+    limpiarTrazo();
+    guardar();            // el borrador recién anotado tiene que quedar escrito
+  }
+
+  /* «Ya está» ya no es lo que guarda —eso pasa solo— sino lo que da por
+     terminado este potrero y pasa al siguiente. */
   function cerrarPotrero() {
     if (puntos.length < 3) {
       ayuda("Faltan esquinas: se necesitan tres.", true);
       return;
     }
-    // La figura va al potrero que toca según la lista. Si ese potrero ya
-    // estaba marcado, la nueva reemplaza a la anterior.
     const indice = Math.min(turno, Math.max($$(".potrero").length - 1, 0));
-    while ($$(".potrero").length <= indice) agregarPotrero();
-    const color = colorDe(indice);
-    const capa = L.polygon(puntos, { color, weight: 3, fillOpacity: .25, interactive: false }).addTo(mapa);
-    capa.opciones = { color };
-    const previa = siembras.findIndex((s) => s.potrero === indice);
-    if (previa >= 0) { mapa.removeLayer(siembras[previa].capa); siembras.splice(previa, 1); }
+    sincronizarTrazo();
+    const s = siembras.find((x) => x.potrero === indice);
+    if (!s) return;
+    estiloSiembra(s, false);
+    borradores.delete(indice);
 
-    const medidas = hectareas(puntos);
+    const medidas = s.has;
     const escritas = num(($$(".potrero")[indice].querySelector(".p-has").dataset.aMano === "si")
       ? $$(".potrero")[indice].querySelector(".p-has").value : "");
 
-    siembras.push({ capa, color, has: medidas, vertices: puntos.slice(), potrero: indice });
-
-    // Si todavía no hay punto del predio, se pone en el centro del primer
-    // potrero: así la latitud y la longitud nunca quedan vacías, que es un
-    // dato que HDI exige.
-    if (!marcador) {
-      const cLat = puntos.reduce((a, p) => a + p[0], 0) / puntos.length;
-      const cLon = puntos.reduce((a, p) => a + p[1], 0) / puntos.length;
-      moverMarcador(cLat, cLon);
-    }
     limpiarTrazo();
-    pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos();
-    mostrarTiradores(siembras[siembras.length - 1]);
+    mostrarTiradores(s);
 
     /* El croquis es un dibujo referencial: HDI cobra por las hectáreas que
        declara el agricultor, no por lo que dé el trazo. Así que esto informa,
@@ -2513,10 +2594,16 @@
     const dibujar = $("#btn-dibujar");
     if (dibujar) {
       dibujar.hidden = dibujando || corrigiendo;
-      $("#dibujar-texto").textContent = "Dibujar " +
+      // Quedó a medio dibujar: el botón no invita a empezar, invita a seguir.
+      $("#dibujar-texto").textContent = (borradores.has(turno) ? "Seguir con " : "Dibujar ") +
         (nombrePropio(turno) || `el potrero ${turno + 1}`);
     }
 
+    /* Con tres puntos el potrero YA existe: desde ahí la barra deja de
+       ofrecer «Cancelar» —no hay nada que cancelar, está guardado— y pasa a
+       ofrecer lo mismo que para uno terminado: ver cuál es y editar sus
+       datos sin tener que salir del dibujo. */
+    const hecho = dibujando && puntos.length >= 3;
     cerrar.hidden = !dibujando;
     if (!cerrar.hidden) {
       const ha = hectareas(puntos);
@@ -2527,12 +2614,12 @@
         : `Ya está · ${nX(ha)} ha`;
     }
 
-    if (cancelar) cancelar.hidden = !dibujando;
+    if (cancelar) cancelar.hidden = !dibujando || hecho;
     if (rehacer) rehacer.hidden = !corrigiendo;
     const editar = $("#btn-editar"), cual = $("#cual-potrero");
-    if (editar) editar.hidden = !corrigiendo;
+    if (editar) editar.hidden = !corrigiendo && !hecho;
     if (cual) {
-      cual.hidden = !corrigiendo;
+      cual.hidden = !corrigiendo && !hecho;
       const s = siembras.find((x) => x.potrero === turno);
       cual.innerHTML = `<b>${esc(nombrePropio(turno) || "Potrero " + (turno + 1))}</b>`
         + (s ? ` · ${esc(nX(s.has))} ha` : "");
@@ -2564,6 +2651,8 @@
     $("#ficha-has").value = fila ? fila.querySelector(".p-has").value : "";
     $("#ficha-rinde").value = fila ? fila.querySelector(".p-rinde").value : "";
     $("#ficha-precio").value = fila ? fila.querySelector(".p-precio").value : "";
+    $("#ficha-precio").dataset.aMano =
+      fila && fila.querySelector(".p-precio").dataset.aMano === "si" ? "si" : "";
     $("#ficha-sug").hidden = true;
     $("#ficha-ok").textContent = fichaCreando ? "Crear" : "Guardar";
     $("#ficha-potrero").hidden = false;
@@ -2579,7 +2668,26 @@
 
   /* Sin cultivo no hay precio del quintal, y sin rinde no hay monto: un
      potrero sin esos dos no sirve para cotizar. El nombre sí puede faltar. */
+  /* El mismo reconocimiento que hace la fila del formulario: «Trigo Candeal»
+     toma el precio del trigo. Acá se necesita para que la ficha muestre el
+     monto de verdad mientras se escribe, y no UF 0,00. */
+  function cultivoConocido(txt) {
+    const t = sinTilde(String(txt || "").trim());
+    if (!t) return null;
+    const lista = CULTIVOS.map((c) => ({ c, n: sinTilde(c.n) }));
+    const igual = lista.find((x) => x.n === t);
+    if (igual) return igual.c;
+    const empieza = lista.filter((x) => t.startsWith(x.n)).sort((a, b) => b.n.length - a.n.length);
+    return empieza.length ? empieza[0].c : null;
+  }
+
   function mirarFicha() {
+    // El precio lo trae el cultivo, salvo que la persona lo haya escrito.
+    const pre = $("#ficha-precio");
+    if (pre.dataset.aMano !== "si") {
+      const c = cultivoConocido($("#ficha-cultivo").value);
+      pre.value = c ? conComa(c.p) : "";
+    }
     const falta = !$("#ficha-cultivo").value.trim() || !$("#ficha-rinde").value.trim();
     $("#ficha-ok").disabled = falta;
     $("#ficha-aviso").hidden = !falta;
@@ -2633,7 +2741,12 @@
        [".p-has", "#ficha-has"], [".p-rinde", "#ficha-rinde"],
        [".p-precio", "#ficha-precio"]].forEach(([destino, origen]) => {
         const e = fila.querySelector(destino);
-        e.value = $(origen).value.trim();
+        const v = $(origen).value.trim();
+        /* El precio vacío NO se copia: escribir el cultivo en la fila ya le
+           puso el precio de HDI, y copiarle un vacío encima lo borraba. Un
+           potrero creado desde el mapa salía con monto UF 0. */
+        if (destino === ".p-precio" && !v) return;
+        e.value = v;
         e.dispatchEvent(new Event("input", { bubbles: true }));
       });
       /* Escribir en el campo de hectáreas lo marca como puesto a mano, y lo
@@ -2656,7 +2769,10 @@
     siembras.splice(k, 1);
     quitarTiradores();
     limpiarTrazo();
-    accion = "mover";
+    borradores.delete(turno);
+    /* El botón dice «Dibujar de nuevo»: entra a dibujar. Antes volvía a
+       «mover» y había que apretar además «Dibujar el potrero X». */
+    accion = "dibujando";
     pintarSiembras(); volcarHectareas(); marcadorTotal(); pintarTurnos(); botonesDibujo();
     ayuda(instruccionBase(), true);
   }
@@ -2671,8 +2787,10 @@
     // Del color del potrero que se está marcando, y de línea cortada mientras
     // no esté cerrado: así se ve de entrada que lo que se dibuja es el 1.
     const tono = colorDe(turno);
-    const forma = puntos.length > 2 ? L.polygon : L.polyline;
-    const trazo = forma(puntos, { color: tono, weight: 3, dashArray: "6 5", fillOpacity: .14, interactive: false }).addTo(lineaTmp);
+    /* Con tres puntos la figura YA es el potrero y la dibuja él: acá queda
+       sólo la línea de los dos primeros, mientras todavía no es figura. */
+    const trazo = puntos.length > 2 ? null
+      : L.polyline(puntos, { color: tono, weight: 3, dashArray: "6 5", interactive: false }).addTo(lineaTmp);
     {
       // Cada punto puesto se puede agarrar y correr en el momento.
       puntos.forEach((p, i) => {
@@ -2682,10 +2800,15 @@
         }).addTo(lineaTmp);
         hacerArrastrable(t, (ll) => {
           puntos[i] = [ll.lat, ll.lng];
-          trazo.setLatLngs(puntos);
+          if (trazo) trazo.setLatLngs(puntos);
+          else {
+            // La figura del potrero se mueve con el punto, en vivo.
+            const s = siembras.find((x) => x.potrero === turno);
+            if (s) { s.vertices = puntos.slice(); s.has = hectareas(puntos); s.capa.setLatLngs(puntos); }
+          }
           const h = hectareas(puntos);
           if (puntos.length > 2) ayuda(`${nX(h)} ha`, true);
-        }, botonesDibujo);
+        }, () => { sincronizarTrazo(); botonesDibujo(); });
       });
     }
     const ha = hectareas(puntos);
@@ -2918,6 +3041,10 @@
   /* `porAtras` lo pone el botón de atrás del teléfono: en ese caso el
      historial ya retrocedió solo y volver a retroceder sacaría de la página. */
   function salir(porAtras) {
+    /* Primero se deja guardado lo que se estaba dibujando, y RECIÉN después
+       se apaga el modo: poniendo accion = "mover" antes, dejarTrazo creía que
+       no había nada dibujándose y el borrador se perdía igual. */
+    dejarTrazo();
     enPantallaCompleta = false;
     accion = "mover";
     /* Si algún potrero nació acá dentro y quedó sin cultivo —sin cultivo no
@@ -2932,7 +3059,6 @@
     cerrarFicha();
     if (entradaMapa) { entradaMapa = false; if (!porAtras) { try { history.back(); } catch {} } }
     inertizarFondo(false);
-    limpiarTrazo();
     quitarTiradores();
     $("#zona-mapa").classList.remove("completa");
     document.body.style.overflow = "";
@@ -2959,13 +3085,28 @@
     accion = "dibujando";
     limpiarTrazo();
     quitarTiradores();
+    /* Si ese potrero había quedado a medio dibujar, se sigue desde donde se
+       dejó en vez de empezar de cero. */
+    if (borradores.has(turno)) {
+      puntos = borradores.get(turno).slice();
+      borradores.delete(turno);
+      mapa.fitBounds(L.latLngBounds(puntos).pad(0.8), { maxZoom: ZOOM_TOPE });
+      dibujarTemporal();      // pone la banda y los botones
+      return;
+    }
     ayuda(instruccionBase(), true);
     botonesDibujo();
   }
 
   /* Volver a mover el mapa: lo que se estaba trazando se descarta. Los
      potreros ya cerrados no se tocan. */
+  /* Cancelar sólo se ofrece mientras no hay figura (menos de tres puntos):
+     desde ahí el potrero ya existe y lo que se ofrece es editarlo o
+     terminarlo. Igual se deja a prueba de todo y borra la figura si la hay. */
   function volverAMover() {
+    borradores.delete(turno);
+    puntos = [];
+    if (accion === "dibujando") sincronizarTrazo();
     accion = "mover";
     limpiarTrazo();
     ayuda(instruccionBase(), true);
@@ -3137,6 +3278,7 @@
         // mapa no dibuja nada: mueve, o elige un potrero ya hecho.
         if (accion === "dibujando") {
           puntos.push([lat, lng]);
+          sincronizarTrazo();   // al tercer punto el potrero ya queda creado
           dibujarTemporal();
           return;
         }
@@ -3170,13 +3312,17 @@
     $("#btn-cancelar").addEventListener("click", volverAMover);
     $("#btn-cerrar").addEventListener("click", cerrarPotrero);
     $("#btn-rehacer").addEventListener("click", rehacerPotrero);
-    $("#btn-mas-potrero").addEventListener("click", () => abrirFicha(-1, 0));
+    /* Antes el «+» abría la ficha y, al crear, se perdía lo que estuviera
+       dibujado. Ahora lo dibujado se deja guardado primero. */
+    $("#btn-mas-potrero").addEventListener("click", () => { dejarTrazo(); abrirFicha(-1, 0); });
     $("#ficha-ok").addEventListener("click", guardarFicha);
     $("#ficha-despues").addEventListener("click", cerrarFicha);
     $("#btn-editar").addEventListener("click", () => {
       const s = siembras.find((x) => x.potrero === turno);
       abrirFicha(turno, s ? s.has : 0);
     });
+    // Antes que mirarFicha, para que lo que escriba la persona no se pise.
+    $("#ficha-precio").addEventListener("input", () => { $("#ficha-precio").dataset.aMano = "si"; });
     ["#ficha-cultivo", "#ficha-rinde", "#ficha-has", "#ficha-precio"].forEach((id) =>
       $(id).addEventListener("input", mirarFicha));
     $("#ficha-cultivo").addEventListener("input", sugerirCultivos);
@@ -3186,7 +3332,7 @@
       if (e.key === "Enter") { e.preventDefault(); guardarFicha(); }
     });
     $("#btn-deshacer").addEventListener("click", () => {
-      if (puntos.length) { puntos.pop(); dibujarTemporal(); return; }
+      if (puntos.length) { puntos.pop(); sincronizarTrazo(); dibujarTemporal(); return; }
       /* Borra el potrero que la persona tiene elegido arriba. Antes borraba
          siempre el último dibujado: estaba corrigiendo el 1, apretaba deshacer
          y le desaparecía el 3. */
@@ -4224,6 +4370,8 @@
         aMano: p.querySelector(".p-has").dataset.aMano || "",
       }));
       siembras.forEach((s) => d.siembras.push({ vertices: s.vertices, potrero: s.potrero }));
+      // Lo que quedó con uno o dos puntos también se guarda.
+      d.borradores = [...borradores.entries()];
       if (marcador) { const ll = marcador.getLatLng(); d.marcador = [ll.lat, ll.lng]; }
       if (firmado) d.trazos = trazos;
       localStorage.setItem(CAJON, JSON.stringify(d));
@@ -4258,6 +4406,11 @@
     /* Un borrador de antes trae el teléfono entero escrito a mano, cuando el
        +56 9 todavía se tecleaba: se deja sólo lo que ahora va en el campo. */
     $("#ase_fono").value = formatoFono($("#ase_fono").value);
+    /* Los potreros que quedaron con uno o dos puntos puestos vuelven igual
+       que los terminados: el trabajo a medias también es trabajo. */
+    (d.borradores || []).forEach(([i, p]) => {
+      if (Array.isArray(p) && p.length) borradores.set(+i, p);
+    });
 
     if (typeof d.paso === "number") paso = d.paso;
     if (typeof d.maxPaso === "number") maxPaso = Math.max(d.maxPaso, paso);
