@@ -1789,6 +1789,12 @@
 
   const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
   const COLORES = ["#ffd400", "#ff7a00", "#39d0ff", "#b36bff", "#59e07a", "#ff5d8f"];
+
+  /* Hasta dónde se puede acercar al encuadrar una figura. Sin tope, un potrero
+     chico en una pantalla alta llevaba el mapa más allá de donde Esri tiene
+     foto y quedaba un cuadriculado gris que dice "Map data not yet available".
+     17 es el último nivel con imagen en el campo chileno. */
+  const ZOOM_TOPE = 17;
   const CHILLAN = [-36.6066, -72.1034];
 
   let mapa = null, marcador = null;
@@ -1920,7 +1926,7 @@
         turno = i;
         limpiarTrazo();
         const s = siembras.find((x) => x.potrero === i);
-        if (s) { mapa.fitBounds(L.polygon(s.vertices).getBounds(), { padding: [50, 50] }); mostrarTiradores(s); }
+        if (s) { mapa.fitBounds(L.polygon(s.vertices).getBounds(), { padding: [50, 50], maxZoom: ZOOM_TOPE }); mostrarTiradores(s); }
         else quitarTiradores();
         pintarTurnos();
         ayuda(instruccionBase(), true);
@@ -3555,7 +3561,7 @@
     if (d.marcador) moverMarcador(d.marcador[0], d.marcador[1]);
     if (siembras.length) {
       const todos = siembras.flatMap((s) => s.vertices);
-      mapa.fitBounds(L.polygon(todos).getBounds(), { padding: [40, 40] });
+      mapa.fitBounds(L.polygon(todos).getBounds(), { padding: [40, 40], maxZoom: ZOOM_TOPE });
       yaCentrado = true;
       pintarSiembras(); marcadorTotal();
       salir();
@@ -3870,7 +3876,7 @@
         const capa = L.polygon(vertices, { color, weight: 3, fillOpacity: .25, interactive: false }).addTo(mapa);
         siembras.push({ capa, color, has: hectareas(vertices), vertices, potrero: i });
       });
-      mapa.fitBounds(L.polygon(marcas.flat()).getBounds(), { padding: [40, 40] });
+      mapa.fitBounds(L.polygon(marcas.flat()).getBounds(), { padding: [40, 40], maxZoom: ZOOM_TOPE });
       yaCentrado = true;
       pintarSiembras(); marcadorTotal();
       moverMarcador(CENTRO[0], CENTRO[1]);
