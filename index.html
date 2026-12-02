@@ -397,7 +397,30 @@
   #zona-mapa.completa .marco-mapa { flex: 1 1 auto; min-height: 0; display: flex; }
   #mapa { height: 300px; border-radius: 12px; border: 1px solid var(--regla); background: #dfe3e8; }
   #mapa.dibujando { cursor: crosshair; }
-  .mapa-barra { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  /* Una salida que borra cosas no se pone a la altura del botón principal. */
+  .btn.sutil {
+    background: none; border-color: transparent; color: var(--texto-2);
+    text-decoration: underline; text-underline-offset: 3px; padding: 0 4px;
+  }
+  .ficha-potrero {
+    position: absolute; left: 10px; right: 10px; top: 10px; z-index: 1100;
+    background: #11161b; border: 1px solid #3a434e; border-radius: 12px;
+    padding: 12px 13px 13px; color: #fff; display: grid; gap: 8px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+  }
+  .ficha-potrero[hidden] { display: none; }
+  .ficha-potrero > b { font-size: 0.9375rem; }
+  .ficha-potrero label { display: grid; gap: 3px; font-size: 0.8125rem; color: #aeb6bf; }
+  .ficha-potrero input {
+    /* 16 px clavados: bajo eso Safari acerca la página al tocar el campo. */
+    font: inherit; font-size: 1rem; min-height: 2.75rem; border-radius: 8px;
+    background: #262d35; border: 1px solid #3a434e; color: #fff; padding: 0 12px;
+  }
+  .ficha-potrero input::placeholder { color: #8b94a0; }
+  .ficha-pie { display: flex; gap: 8px; justify-content: flex-end; margin-top: 2px; }
+  .ficha-pie .btn { background: #262d35; border-color: #3a434e; color: #fff; min-height: 2.75rem; }
+  .ficha-pie .btn.principal { background: #fff; border-color: #fff; color: #11161b; font-weight: 700; }
+
   .toca-mapa {
     position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
     z-index: 1000; pointer-events: none; white-space: nowrap;
@@ -542,6 +565,12 @@
      cuando ya está marcado— lo pone el guion, porque cada número tiene el
      suyo. Acá queda sólo lo que distingue al elegido: un aro blanco, que se
      ve igual de bien sobre los seis colores. */
+  /* El «+» no es un potrero: va en hueco y con el borde cortado, para que no
+     se lea como uno más de la fila. */
+  .turnos button.mas {
+    border-style: dashed; border-color: #8b94a0; color: #fff;
+    background: none; font-size: 1.25rem; font-weight: 400;
+  }
   .turnos button[data-elegido="true"] {
     /* El aro va por dentro: por fuera hay que dejarle hueco arriba y abajo en
        una fila con scroll, y ese hueco sale del mapa. */
@@ -1130,14 +1159,10 @@
 
     <div id="via-mapa">
 
-    <!-- El botón iba DEBAJO del mapa: en un teléfono quedaba fuera de la
-         pantalla y había que adivinar que estaba. Va antes, que es el orden en
-         que se hacen las cosas. -->
-    <div class="mapa-barra solo-chico">
-      <button type="button" class="btn principal" id="btn-ampliar">Abrir el mapa y marcar</button>
-    </div>
-
-    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Abre el mapa y rodea cada potrero. El croquis se arma solo.</p>
+    <!-- Hubo un botón «Abrir el mapa y marcar» acá. Sobra: el mapa se abre
+         tocándolo, y lo dice encima de él. Un botón que repite lo que ya se
+         puede hacer es una decisión de más. -->
+    <p class="mapa-ayuda solo-chico" id="mapa-ayuda">Toca el mapa y rodea cada potrero. El croquis se arma solo.</p>
 
     <div id="zona-mapa">
       <!-- El "Listo" tenía una barra entera para él solo: 62 px de mapa
@@ -1174,6 +1199,26 @@
              tocarlo clavaba el punto azul del predio, que no es lo que nadie
              espera al tocar un mapa. -->
         <span class="toca-mapa solo-chico">Toca el mapa para marcar</span>
+
+        <!-- Un potrero que nace acá dentro no tiene nombre ni cultivo, y sin
+             cultivo no hay precio. En vez de mandar a la persona de vuelta al
+             formulario —perdiendo el lugar del mapa— se le piden las tres
+             cosas acá mismo, apenas termina de dibujarlo. Va arriba y no
+             abajo porque abajo lo tapa el teclado del teléfono. -->
+        <div class="ficha-potrero" id="ficha-potrero" hidden>
+          <b id="ficha-tit">Potrero nuevo</b>
+          <label><span>Nombre</span>
+            <input type="text" id="ficha-nombre" autocomplete="off" enterkeyhint="next"></label>
+          <label><span>Cultivo</span>
+            <input type="text" id="ficha-cultivo" list="cultivos" autocomplete="off"
+                   placeholder="Trigo, avena, cebada…" enterkeyhint="next"></label>
+          <label><span>Rinde qq/ha</span>
+            <input type="text" id="ficha-rinde" inputmode="decimal" enterkeyhint="done"></label>
+          <div class="ficha-pie">
+            <button type="button" class="btn" id="ficha-despues">Después</button>
+            <button type="button" class="btn principal" id="ficha-ok">Guardar</button>
+          </div>
+        </div>
         <!-- Deshacer es lo que más se aprieta mientras se dibuja, y la mano
              ya está sobre el mapa: va bajo el zoom, no en la barra de abajo,
              que así nunca se parte en dos filas. -->
@@ -1272,11 +1317,15 @@
     </div>
   </section>
 
-  <!-- Fuera de los pasos: se muestra junto con el último -->
+  <!-- Esto estaba JUSTO DEBAJO de la firma, al lado de «Terminar y enviar»:
+       dos botones de término pegados, y el de al lado borra la solicitud. Se
+       bajó hasta el final, en letra chica, y sigue preguntando antes de
+       borrar nada. Empezar otra después de enviar se ofrece en la pantalla
+       del final, que es cuando corresponde. -->
   <section class="seccion" id="seccion-extra">
-    <p class="nota">Cada predio lleva su propia solicitud. Si el mismo cliente tiene
-      otro fundo, envía ésta y empieza la siguiente sin volver a escribir sus datos.</p>
-    <button type="button" class="btn" id="btn-nueva">Empezar una solicitud nueva</button>
+    <button type="button" class="btn sutil" id="btn-nueva">Empezar una solicitud nueva</button>
+    <p class="nota">Cada predio lleva su propia solicitud. Esto borra lo que hay
+      escrito ahora; lo que ya enviaste no se toca.</p>
   </section>
 
   <!-- Esto vivía arriba y empujaba los pasos fuera de la primera pantalla.
@@ -1988,6 +2037,9 @@
      siempre, así que para correr el mapa había que dibujar sin querer y
      después deshacer. */
   let accion = "mover";
+  /* Los potreros que nacieron en el mapa: se les pide nombre y cultivo ahí
+     mismo, y si quedan a medias, al salir se vuelve al paso que los pide. */
+  const nacidosEnElMapa = new Set();
 
   /* Área en hectáreas. Para un potrero la Tierra se puede tratar como plana:
      se proyecta a metros alrededor de su propia latitud y se aplica la
@@ -2093,6 +2145,7 @@
      mapa. Es un solo camino para que tocar la figura y tocar el número dejen
      el mapa en el mismo estado. */
   function seleccionar(i, encuadrar) {
+    if (fichaDe >= 0 && fichaDe !== i) cerrarFicha();
     turno = i;
     accion = "mover";
     limpiarTrazo();
@@ -2135,6 +2188,23 @@
       b.addEventListener("click", () => seleccionar(i, true));
       cont.appendChild(b);
     });
+
+    /* Acordarse de un potrero estando en el mapa es lo más normal del mundo:
+       se ve el campo de al lado y aparece. Antes había que salir, agregarlo en
+       la lista y volver a entrar. El potrero nace acá sin nombre ni cultivo, y
+       al apretar Listo el formulario vuelve solo al paso que los pide. */
+    const mas = document.createElement("button");
+    mas.type = "button";
+    mas.className = "mas";
+    mas.textContent = "+";
+    mas.title = "Agregar otro potrero";
+    mas.setAttribute("aria-label", mas.title);
+    mas.addEventListener("click", () => {
+      agregarPotrero();
+      nacidosEnElMapa.add($$(".potrero").length - 1);
+      seleccionar($$(".potrero").length - 1, false);
+    });
+    cont.appendChild(mas);
     marcadorTotal();
     const activo = cont.querySelector('[data-estado="toca"]');
     if (activo) activo.scrollIntoView({ block: "nearest", inline: "center" });
@@ -2160,13 +2230,16 @@
     lo.value = lon.toFixed(6).replace(".", ",");
   }
 
+  /* El punto azul del predio ya NO se dibuja en el mapa. Era un alfiler más
+     sobre una foto donde todo lo que importa son los potreros, y lo primero
+     que se preguntaba cualquiera es si había que marcar ahí. Lo que hacía
+     —guardar la latitud y la longitud que pide HDI— lo sigue haciendo: el
+     punto existe, se calcula con el centro del primer potrero y se puede
+     corregir a mano en los campos del paso del predio. En el croquis del PDF
+     sí sale, que es donde sirve para ubicar el fundo. */
   function moverMarcador(lat, lon) {
-    if (!marcador) marcador = L.marker([lat, lon], { draggable: true }).addTo(mapa);
+    if (!marcador) marcador = L.marker([lat, lon]);
     else marcador.setLatLng([lat, lon]);
-    marcador.on("dragend", () => {
-      const p = marcador.getLatLng();
-      ponerCoordenadas(p.lat, p.lng, true);   // arrastrar el pin sí es a propósito
-    });
     ponerCoordenadas(lat, lon);
   }
 
@@ -2284,6 +2357,10 @@
     const faltan = $$(".potrero").filter((p, i) => !marcado(i)).length;
     /* "vuelve al formulario" ya no existe como botón: el de salir dice
        Listo, así que el texto nombra lo que la persona ve. */
+    if (nacidosEnElMapa.has(indice) && !$$(".potrero")[indice].querySelector(".p-cultivo").value.trim()) {
+      abrirFicha(indice, medidas);
+    }
+
     ayuda(`${listo} listo.${alerta}` +
       (faltan ? ` Ahora va ${nombrePropio(turno) || "el potrero " + (turno + 1)}.`
               : " Ya están todos: aprieta Listo."),
@@ -2331,6 +2408,45 @@
       : marcado(turno) ? `Borrar ${cualPotrero(turno)}` : "Borrar el último potrero";
     deshacer.setAttribute("aria-label", deshacer.title);
 
+  }
+
+  /* ---------- La ficha del potrero nuevo ---------- */
+  let fichaDe = -1;
+
+  function abrirFicha(i, has) {
+    const fila = $$(".potrero")[i];
+    if (!fila) return;
+    fichaDe = i;
+    $("#ficha-tit").textContent = `Potrero ${i + 1} · ${nX(has)} ha marcadas`;
+    $("#ficha-nombre").value = fila.querySelector(".p-nombre").value;
+    $("#ficha-cultivo").value = fila.querySelector(".p-cultivo").value;
+    $("#ficha-rinde").value = fila.querySelector(".p-rinde").value;
+    $("#ficha-potrero").hidden = false;
+    $("#ficha-nombre").focus();
+  }
+
+  function cerrarFicha() {
+    $("#ficha-potrero").hidden = true;
+    fichaDe = -1;
+  }
+
+  /* Lo que se escribe acá se escribe en la ficha de verdad, la del paso de los
+     potreros: es el mismo dato, no una copia. El evento input es el que hace
+     que el cultivo traiga su precio y que el monto se recalcule. */
+  function guardarFicha() {
+    const fila = $$(".potrero")[fichaDe];
+    if (fila) {
+      [[".p-nombre", "#ficha-nombre"], [".p-cultivo", "#ficha-cultivo"],
+       [".p-rinde", "#ficha-rinde"]].forEach(([destino, origen]) => {
+        const e = fila.querySelector(destino);
+        e.value = $(origen).value.trim();
+        e.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    cerrarFicha();
+    pintarTurnos();
+    botonesDibujo();
+    ayuda(instruccionBase(), true);
   }
 
   /* Deja el potrero elegido sin figura y listo para dibujarlo de nuevo. */
@@ -2592,6 +2708,16 @@
   function salir(porAtras) {
     enPantallaCompleta = false;
     accion = "mover";
+    /* Si algún potrero nació acá dentro y quedó sin cultivo —sin cultivo no
+       hay precio— el formulario vuelve al paso que lo pide. Si la ficha del
+       mapa se llenó, no hace falta y la persona sigue donde estaba. */
+    const aMedias = [...nacidosEnElMapa].find((i) => {
+      const f = $$(".potrero")[i];
+      return f && !f.querySelector(".p-cultivo").value.trim();
+    });
+    const volverALaLista = aMedias !== undefined;
+    nacidosEnElMapa.clear();
+    cerrarFicha();
     if (entradaMapa) { entradaMapa = false; if (!porAtras) { try { history.back(); } catch {} } }
     inertizarFondo(false);
     limpiarTrazo();
@@ -2600,17 +2726,24 @@
     document.body.style.overflow = "";
     setTimeout(() => mapa.invalidateSize(), 60);
     const faltan = $$(".potrero").filter((p, i) => !marcado(i)).length;
-    $("#btn-ampliar").textContent = !siembras.length
-      ? "Abrir el mapa y marcar"
-      : (faltan ? `Faltan ${faltan} por marcar` : "Revisar lo marcado en el mapa");
     ayuda(!siembras.length
       ? "Abre el mapa y rodea cada potrero de la lista."
       : (faltan
           ? `Quedan ${faltan} potrero(s) sin marcar en el mapa.`
           : "Listo, ya están todos. El croquis se arma solo al enviar."));
+
+    if (volverALaLista) {
+      const i = pasos.findIndex((x) => x.contains($("#btn-potrero")));
+      if (i >= 0) {
+        irAPaso(i);
+        const fila = $$(".potrero")[aMedias];
+        if (fila) fila.querySelector(".p-cultivo").focus();
+      }
+    }
   }
 
   function empezarDibujo() {
+    cerrarFicha();
     accion = "dibujando";
     limpiarTrazo();
     quitarTiradores();
@@ -2767,18 +2900,23 @@
       $("#mapa").innerHTML = '<p style="padding:20px;font-size:14px;color:#5c616a">' +
         'No se pudo cargar el mapa (puede ser que no haya internet). ' +
         'Puedes escribir la latitud y la longitud a mano más arriba y subir una imagen del croquis abajo.</p>';
-      ["btn-ampliar"].forEach((i) => { $("#" + i).disabled = true; });
       return;
     }
     mapa = L.map("mapa", { center: CHILLAN, zoom: 13, zoomControl: true });
+    /* maxNativeZoom: más allá del 17 Esri no tiene foto en el campo chileno y
+       devuelve un cuadriculado gris que dice "Map data not yet available". Con
+       esto el mapa deja acercarse igual, pero estirando la última foto que sí
+       existe: se ve algo borroso en vez de un cartel en inglés. */
     L.tileLayer(TILES, {
-      maxZoom: 19, crossOrigin: "anonymous",
+      maxZoom: 19, maxNativeZoom: ZOOM_TOPE, crossOrigin: "anonymous",
       attribution: "Esri, Maxar, Earthstar Geographics, HERE, Garmin",
     }).addTo(mapa);
     /* Se agregan después de la foto: Leaflet las apila en ese orden y quedan
        encima. Los potreros se dibujan en otra capa, más arriba todavía, así
        que ningún nombre tapa una figura. */
-    ROTULOS.forEach((u) => L.tileLayer(u, { maxZoom: 19, crossOrigin: "anonymous" }).addTo(mapa));
+    ROTULOS.forEach((u) => L.tileLayer(u, {
+      maxZoom: 19, maxNativeZoom: ZOOM_TOPE, crossOrigin: "anonymous",
+    }).addTo(mapa));
 
     mapa.on("click", (e) => {
       const { lat, lng } = e.latlng;
@@ -2814,13 +2952,17 @@
       }
     });
 
-    $("#btn-ampliar").addEventListener("click", ampliar);
     $("#btn-salir").addEventListener("click", () => salir());
     botonesDibujo();
     $("#btn-dibujar").addEventListener("click", empezarDibujo);
     $("#btn-cancelar").addEventListener("click", volverAMover);
     $("#btn-cerrar").addEventListener("click", cerrarPotrero);
     $("#btn-rehacer").addEventListener("click", rehacerPotrero);
+    $("#ficha-ok").addEventListener("click", guardarFicha);
+    $("#ficha-despues").addEventListener("click", cerrarFicha);
+    $("#ficha-potrero").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); guardarFicha(); }
+    });
     $("#btn-deshacer").addEventListener("click", () => {
       if (puntos.length) { puntos.pop(); dibujarTemporal(); return; }
       /* Borra el potrero que la persona tiene elegido arriba. Antes borraba
@@ -2897,7 +3039,8 @@
           if (Math.abs(d.x - a.x) <= An - margen && Math.abs(d.y - a.y) <= Al - margen) break;
         }
       }
-      z = Math.min(z, 19);
+      // Mismo tope que en pantalla: más arriba Esri devuelve el cuadriculado.
+      z = Math.min(z, ZOOM_TOPE);
       /* Cada nivel que se aleja duplica el terreno que entra en la foto. Tres
          niveles muestran el pueblo y los caminos de alrededor, que es lo que
          sirve para ubicar el campo. */
@@ -3738,7 +3881,10 @@
         if (!croquisArchivo) throw new Error("no se pudo armar el croquis del mapa");
         // El del predio es el mismo, alejado. Si falla no se detiene el envío:
         // vale más que la solicitud llegue con un croquis que que no llegue.
-        try { croquisPredio = await generarCroquis({ alejar: 3, devolver: true }); }
+        /* Eran tres niveles: cada uno duplica el lado, así que el predio
+           quedaba perdido en una foto ocho veces más ancha. Con dos se ve el
+           pueblo y los caminos alrededor, que es para lo que sirve. */
+        try { croquisPredio = await generarCroquis({ alejar: 2, devolver: true }); }
         catch { croquisPredio = null; }
       }
       $("#final-paso").textContent = "Armando el documento…";
@@ -4050,7 +4196,10 @@
         : i === maxPaso ? "abierto" : "falta";
       b.dataset.estado = estado;
       b.disabled = estado === "falta";
-      b.querySelector(".pasos-punto").innerHTML = estado === "hecho" ? VISTO : String(i + 1);
+      /* Todos llevan su número, siempre. El paso hecho tenía un visto en vez
+         del número: se perdía la cuenta de en cuál se estaba y de cuál era
+         cuál para volver. El estado lo dice el color. */
+      b.querySelector(".pasos-punto").textContent = String(i + 1);
       const comoVa = { hecho: ", ya completado", abierto: ", empezado", falta: ", todavía no" }[estado] || "";
       b.setAttribute("aria-label", `Paso ${i + 1} de ${n}: ${pasos[i].dataset.titulo}${comoVa}`);
       if (estado === "ahora") b.setAttribute("aria-current", "step");
@@ -4094,7 +4243,7 @@
     if (s.contains($("#btn-potrero"))
         && !$$(".potrero").some((p) => num(p.querySelector(".p-has").value) > 0))
       faltan.push("las hectáreas de al menos un potrero");
-    if (s.contains($("#btn-ampliar"))
+    if (s.contains($("#via-croquis"))
         && (viaCroquis === "mapa" ? !siembras.length : !croquisArchivo))
       faltan.push("marcar los potreros en el mapa");
     if (s.contains($("#grupo-estanque")) && !estanque)
